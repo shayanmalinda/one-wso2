@@ -53,7 +53,7 @@ describe("BudgetMeter", () => {
   it("shows the over state and caps the value at 100", () => {
     render(<BudgetMeter label="x" budget={1000} spent={900} committed={0} trip={2400} />);
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "100");
-    expect(screen.getByText("+USD 2,300 over")).toBeInTheDocument();
+    expect(screen.getByText("This trip would go over by USD 2,300")).toBeInTheDocument();
     expect(screen.getByTestId("meter-over")).toBeInTheDocument();
   });
 

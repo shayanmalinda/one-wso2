@@ -16,7 +16,7 @@
 
 import { useState, type JSX } from "react";
 import { useNotifications } from "@context/notifications/NotificationsContext";
-import { useBudgetLines, useSetTripBudgetLine } from "../api/budgetApi";
+import { useBudgetLines, useBudgetSummary, useSetTripBudgetLine } from "../api/budgetApi";
 import EaDialog from "../components/EaDialog";
 import BudgetLinePicker from "./BudgetLinePicker";
 
@@ -34,6 +34,7 @@ export default function SetBudgetLineDialog({
   readonly onClose: () => void;
 }): JSX.Element {
   const lines = useBudgetLines(year);
+  const summary = useBudgetSummary(year);
   const save = useSetTripBudgetLine();
   const notify = useNotifications();
   const [line, setLine] = useState<number | null>(initial ?? null);
@@ -66,7 +67,7 @@ export default function SetBudgetLineDialog({
         required
         value={line}
         disabled={lines.isPending}
-        lines={(lines.data ?? []).filter((l) => l.status === "Active").map((l) => ({ id: l.id, name: l.name }))}
+        lines={(lines.data ?? []).filter((l) => l.status === "Active").map((l) => ({ id: l.id, name: l.name, leftUsd: summary.data?.lines.find((s) => s.lineId === l.id)?.leftUsd }))}
         onChange={setLine}
       />
     </EaDialog>

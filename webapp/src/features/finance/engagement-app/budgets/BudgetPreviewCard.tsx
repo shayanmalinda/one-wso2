@@ -108,21 +108,19 @@ export default function BudgetPreviewCard({
 }
 
 function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; value: number | null; asOf?: number; still: string; readOnly: boolean; onPick: (id: number | null) => void }): JSX.Element {
-  const left = p.alternatives.find((a) => a.lineId === value)?.leftUsd;
-  const isSuggested = value !== null && value === p.suggested?.lineId;
+  const alt = p.alternatives.find((a) => a.lineId === value);
   const typical = p.typicalCost;
   const country = p.country || "this country";
-  const warning = value !== null && typical?.usd !== undefined && left !== undefined && (isSuggested ? p.warning : typical.usd > left);
-  const name = p.alternatives.find((a) => a.lineId === value)?.name ?? (isSuggested ? p.suggested?.name : undefined);
-  const fig = isSuggested ? p.line : undefined;
+  const name = alt?.name ?? (value !== null && value === p.suggested?.lineId ? p.suggested?.name : undefined);
+  // The suggested line's own figures win, every other line has the same figures on its alternative.
+  const fig = value !== null && value === p.line?.lineId ? p.line : alt;
   const tripUsd = typical?.usd;
+  const short = fig !== undefined && tripUsd !== undefined && tripUsd > fig.leftUsd;
   const headline = fig
     ? fig.leftUsd >= 0
       ? `${usd(fig.leftUsd)} left of ${fig.budgetUsd.toLocaleString("en-US")}`
       : `${usd(-fig.leftUsd)} over ${fig.budgetUsd.toLocaleString("en-US")}`
-    : left !== undefined && value !== null
-      ? `${usd(left)} left`
-      : undefined;
+    : undefined;
   const basis = typical ? typicalBasis(typical, country) : undefined;
   return (
     <Box sx={{ display: "grid", gap: 1.5 }}>
@@ -140,7 +138,7 @@ function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; v
           value={value}
           lines={p.alternatives.map((a) => ({ id: a.lineId, name: a.name, leftUsd: a.leftUsd }))}
           onChange={onPick}
-          helperText={isSuggested ? sourceText(p.source) : undefined}
+          helperText={value !== null && value === p.suggested?.lineId ? sourceText(p.source) : undefined}
         />
       )}
       {!p.suggested && !readOnly ? (
@@ -149,8 +147,8 @@ function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; v
       {fig ? <BudgetMeter label={name ?? "Travel budget"} budget={fig.budgetUsd} spent={fig.spentUsd} committed={fig.committedUsd} trip={tripUsd} /> : null}
       {fig || tripUsd !== undefined || basis ? <BudgetLegend spent={fig?.spentUsd} committed={fig?.committedUsd} trip={tripUsd} caption={basis} /> : null}
       {asOf ? <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>As of {utcStamp(new Date(asOf).toISOString())}</Typography> : null}
-      {warning && typical?.usd !== undefined && left !== undefined ? (
-        <Alert severity="warning">{`A typical trip to ${country} costs about ${usd(typical.usd)}. This line has ${usd(left)} left. ${still}`}</Alert>
+      {short ? (
+        <Alert severity="warning">{`This line may not cover a typical trip to ${country}. ${still}`}</Alert>
       ) : null}
     </Box>
   );

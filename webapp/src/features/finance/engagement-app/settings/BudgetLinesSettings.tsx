@@ -107,7 +107,7 @@ export default function BudgetLinesSettings(): JSX.Element {
           title="Retire Budget Line"
           confirmLabel="Retire"
           busyLabel="Retiring…"
-          text="Retire this budget line? Trips already on it keep it."
+          text={`Retire ${retiring.name}? It stays on past trips but can't be chosen for new ones.`}
           danger
           run={() => retire.mutateAsync({ id: retiring.id })}
           onDone={() => notify.showSuccess("Budget line retired")}

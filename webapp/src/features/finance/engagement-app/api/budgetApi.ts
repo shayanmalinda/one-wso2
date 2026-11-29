@@ -65,7 +65,7 @@ export interface WBudgetPreview {
   suggested?: (WLineRef & { code: string }) | null;
   source?: SuggestionSource;
   line?: (WFigures & { lineId: number; name: string; holderEmails?: string[] | null }) | null;
-  alternatives?: { lineId: number; code: string; name: string; leftUsd: number }[];
+  alternatives?: (Partial<WFigures> & { lineId: number; code: string; name: string; leftUsd: number })[];
   typicalCost?: { usd?: number | null; basis: "country" | "global" | "none"; sampleSize: number } | null;
   warning?: boolean;
   ratesPending?: boolean;
@@ -147,7 +147,8 @@ export interface BudgetPreview {
   readonly suggested?: { readonly lineId: number; readonly code: string; readonly name: string };
   readonly source: SuggestionSource;
   readonly line?: LineFigures & { readonly lineId: number; readonly name: string; readonly holderEmails: readonly string[] };
-  readonly alternatives: readonly { readonly lineId: number; readonly code: string; readonly name: string; readonly leftUsd: number }[];
+  /** Every active line, each with its figures so the card can show the meter for whichever one is picked. */
+  readonly alternatives: readonly (LineFigures & { readonly lineId: number; readonly code: string; readonly name: string })[];
   readonly typicalCost?: { readonly usd?: number; readonly basis: "country" | "global" | "none"; readonly sampleSize: number };
   readonly warning: boolean;
   readonly ratesPending: boolean;
@@ -226,7 +227,16 @@ export const budgetPreview = (p: WBudgetPreview): BudgetPreview => ({
   suggested: p.suggested ? { lineId: p.suggested.lineId, code: p.suggested.code, name: p.suggested.name } : undefined,
   source: p.source ?? "NONE",
   line: p.line ? { ...figures(p.line), lineId: p.line.lineId, name: p.line.name, holderEmails: p.line.holderEmails ?? [] } : undefined,
-  alternatives: p.alternatives ?? [],
+  alternatives: (p.alternatives ?? []).map((a) => ({
+    lineId: a.lineId,
+    code: a.code,
+    name: a.name,
+    leftUsd: a.leftUsd,
+    budgetUsd: a.budgetUsd ?? a.leftUsd,
+    spentUsd: a.spentUsd ?? 0,
+    committedUsd: a.committedUsd ?? 0,
+    usedPercent: a.usedPercent ?? 0,
+  })),
   typicalCost: p.typicalCost ? { usd: p.typicalCost.usd ?? undefined, basis: p.typicalCost.basis, sampleSize: p.typicalCost.sampleSize } : undefined,
   warning: Boolean(p.warning),
   ratesPending: Boolean(p.ratesPending),
@@ -325,15 +335,17 @@ export const useSaveBudgetLine = () =>
       });
     },
     () => BUDGETS,
+    true,
   );
 
-export const useRetireBudgetLine = () => useEngagementMutation(({ id }: { id: number }, token) => authedDelete(urls.budgetLine(id), token), () => BUDGETS);
+export const useRetireBudgetLine = () => useEngagementMutation(({ id }: { id: number }, token) => authedDelete(urls.budgetLine(id), token), () => BUDGETS, true);
 
 export const useSaveAllocationTypeRule = () =>
   useEngagementMutation(
     ({ allocationTypeId, ruleKind, lineCode }: { allocationTypeId: string; ruleKind: RuleKind; lineCode?: string }, token) =>
       authedPut<unknown>(urls.budgetRule(allocationTypeId), token, { ruleKind, lineCode }),
     () => BUDGETS,
+    true,
   );
 
 export const useSetTripBudgetLine = () =>
@@ -343,4 +355,5 @@ export const useSetTripBudgetLine = () =>
       return res ? tripBudget(res) : null;
     },
     () => [...BUDGETS, ["travel-requests"]],
+    true,
   );

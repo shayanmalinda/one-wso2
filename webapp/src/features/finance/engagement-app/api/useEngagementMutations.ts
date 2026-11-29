@@ -55,14 +55,17 @@ const idem = (key: string | undefined): Record<string, string> | undefined => (k
 /** Reports and search read the same records every write changes, so every write refreshes them too. */
 const EVERYWHERE: readonly Parts[] = [["reports"], ["search"]];
 
-export function useEngagementMutation<V, R = unknown>(run: (vars: V, token: string) => Promise<R>, affects: (vars: V) => readonly Parts[]) {
+/** With `background`, the write counts as done when the server answers and the lists refresh behind it, so a dialog can close at once. */
+export function useEngagementMutation<V, R = unknown>(run: (vars: V, token: string) => Promise<R>, affects: (vars: V) => readonly Parts[], background = false) {
   const { getToken, key } = useEngagementBasis();
   const queryClient = useQueryClient();
   return useMutation<R, Error, V>({
     mutationKey: [ENGAGEMENT_KEY_ROOT, "mutation"],
     mutationFn: async (vars) => run(vars, await getToken()),
-    onSuccess: (_result, vars) =>
-      Promise.all([...affects(vars), ...EVERYWHERE].map((parts) => queryClient.invalidateQueries({ queryKey: key(...parts) }))).then(() => undefined),
+    onSuccess: (_result, vars) => {
+      const refreshed = Promise.all([...affects(vars), ...EVERYWHERE].map((parts) => queryClient.invalidateQueries({ queryKey: key(...parts) }))).then(() => undefined);
+      return background ? undefined : refreshed;
+    },
   });
 }
 

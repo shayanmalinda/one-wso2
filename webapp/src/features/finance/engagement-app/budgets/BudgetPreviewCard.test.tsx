@@ -30,8 +30,8 @@ const preview: BudgetPreview = {
   suggested: { lineId: 7, code: "SALES_EU", name: "Sales: EU" },
   line: { lineId: 7, name: "Sales: EU", holderEmails: [], budgetUsd: 75000, spentUsd: 21350.1, committedUsd: 8400, leftUsd: 1950, usedPercent: 97.4 },
   alternatives: [
-    { lineId: 7, code: "SALES_EU", name: "Sales: EU", leftUsd: 1950 },
-    { lineId: 3, code: "SALES_APAC", name: "Sales: APAC", leftUsd: 51200 },
+    { lineId: 7, code: "SALES_EU", name: "Sales: EU", leftUsd: 1950, budgetUsd: 75000, spentUsd: 21350.1, committedUsd: 8400, usedPercent: 97.4 },
+    { lineId: 3, code: "SALES_APAC", name: "Sales: APAC", leftUsd: 51200, budgetUsd: 51200, spentUsd: 0, committedUsd: 0, usedPercent: 0 },
   ],
   typicalCost: { usd: 2800, basis: "country", sampleSize: 14 },
   warning: true,
@@ -61,7 +61,7 @@ describe("BudgetPreviewCard", () => {
     expect(onChange).toHaveBeenCalledWith(7);
     expect(screen.getByText("Suggested from the engagement's region")).toBeInTheDocument();
     expect(screen.getByText("Based on 14 past trips")).toBeInTheDocument();
-    expect(screen.getByText("A typical trip to Germany costs about USD 2,800. This line has USD 1,950 left. You can still add the allocation.")).toBeInTheDocument();
+    expect(screen.getByText("This line may not cover a typical trip to Germany. You can still add the allocation.")).toBeInTheDocument();
   });
 
   it("shows the headline, the meter, the legend and the over text", () => {
@@ -73,14 +73,15 @@ describe("BudgetPreviewCard", () => {
     expect(screen.getByText("Committed USD 8,400")).toBeInTheDocument();
     expect(screen.getByText("This trip about USD 2,800")).toBeInTheDocument();
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "100");
-    expect(screen.getByText("+USD 2,550.10 over")).toBeInTheDocument();
+    expect(screen.getByText("This trip would go over by USD 2,550.10")).toBeInTheDocument();
   });
 
-  it("shows only what is left for a line other than the suggestion", () => {
+  it("shows the meter and legend for a line other than the suggestion, even with nothing spent", () => {
     state.q = { data: preview, isPending: false, isError: false };
     draw(vi.fn(), 3);
-    expect(screen.getByText("USD 51,200 left")).toBeInTheDocument();
-    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.getByText("USD 51,200 left of 51,200")).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toBeInTheDocument();
+    expect(screen.getByText("Spent USD 0")).toBeInTheDocument();
   });
 
   it("shows when the figures were read, and no caption when the time is unknown", () => {
@@ -118,13 +119,13 @@ describe("BudgetPreviewCard", () => {
     state.q = { data: { ...preview, country: undefined }, isPending: false, isError: false };
     draw(vi.fn(), 7);
     expect(screen.getByText("Based on 14 past trips")).toBeInTheDocument();
-    expect(screen.getByText(/A typical trip to this country costs about/)).toBeInTheDocument();
+    expect(screen.getByText(/may not cover a typical trip to this country/)).toBeInTheDocument();
   });
 
   it("words the warning for a status change when asked to confirm", () => {
     state.q = { data: preview, isPending: false, isError: false };
     draw(vi.fn(), 7, "2027-02-01", "confirm");
-    expect(screen.getByText(/This line has USD 1,950 left. You can still confirm it.$/)).toBeInTheDocument();
+    expect(screen.getByText(/You can still confirm it.$/)).toBeInTheDocument();
     expect(screen.queryByText(/add the allocation/)).not.toBeInTheDocument();
   });
 

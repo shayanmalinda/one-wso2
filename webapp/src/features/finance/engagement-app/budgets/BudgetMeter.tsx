@@ -27,7 +27,7 @@ const STATUS_TEXT: Readonly<Record<MeterStatus, string>> = { neutral: "text.seco
 // Spent, committed and this trip use three categorical hues (blue, aqua, violet) checked for colour-blind separation and contrast in both modes.
 const SERIES = {
   spent: { light: "#2a78d6", dark: "#3987e5" },
-  committed: { light: "#1baf7a", dark: "#199e70" },
+  committed: { light: "#0f8f63", dark: "#199e70" },
   trip: { light: "#6250d6", dark: "#9085e9" },
 } as const;
 type Part = keyof typeof SERIES;
@@ -77,7 +77,7 @@ export default function BudgetMeter({
         aria-valuemax={100}
         aria-valuenow={now}
         aria-valuetext={`${Math.round(m.used)}% of the budget`}
-        sx={{ display: "flex", height: compact ? 6 : 10, borderRadius: 1, overflow: "hidden", bgcolor: "action.hover", gap: "2px", position: "relative" }}
+        sx={{ display: "flex", height: compact ? 6 : 10, borderRadius: 1, overflow: "hidden", bgcolor: "action.selected", boxShadow: (t) => `inset 0 0 0 1px ${t.palette.divider}`, gap: "2px", position: "relative" }}
       >
         {bar(m.spent, "spent")}
         {bar(m.committed, "committed")}
@@ -85,7 +85,7 @@ export default function BudgetMeter({
         {m.over > 0 ? <Box data-testid="meter-over" sx={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 4, bgcolor: "error.main" }} /> : null}
       </Box>
       {!compact && (m.over > 0 || status === "warning") ? (
-        <Typography sx={{ fontSize: 12, fontWeight: 600, mt: 0.5, color: STATUS_TEXT[status] }}>{m.over > 0 ? `+${usd(m.over)} over` : `${Math.round(m.used)}% used`}</Typography>
+        <Typography sx={{ fontSize: 12, fontWeight: 600, mt: 0.5, color: STATUS_TEXT[status] }}>{m.over > 0 ? (trip > 0 ? `This trip would go over by ${usd(m.over)}` : `${usd(m.over)} over budget`) : `${Math.round(m.used)}% used`}</Typography>
       ) : null}
     </Box>
   );

@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("../api/budgetApi", () => ({
   useBudgetLines: () => state.lines,
+  useBudgetSummary: () => ({ data: { lines: [{ lineId: 7, leftUsd: 1950 }, { lineId: 3, leftUsd: 51200 }] } }),
   useSetTripBudgetLine: () => ({ mutate: state.mutate, isPending: false }),
 }));
 vi.mock("@context/notifications/NotificationsContext", () => ({
