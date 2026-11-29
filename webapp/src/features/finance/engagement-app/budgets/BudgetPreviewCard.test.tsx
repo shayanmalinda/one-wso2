@@ -76,6 +76,16 @@ describe("BudgetPreviewCard", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
+  it("preselects the suggestion when a read-only card becomes editable", () => {
+    state.q = { data: preview, isPending: false, isError: false };
+    const onChange = vi.fn();
+    const props = { engagementId: "1", travellerEmail: "a@wso2.com", startDate: "2027-02-01", endDate: "2027-02-05", value: null, onChange };
+    const { rerender } = render(<BudgetPreviewCard readOnly {...props} />);
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(<BudgetPreviewCard {...props} />);
+    expect(onChange).toHaveBeenCalledWith(7);
+  });
+
   it("uses this country when the country is blank", () => {
     state.q = { data: { ...preview, country: undefined }, isPending: false, isError: false };
     draw(vi.fn(), 7);

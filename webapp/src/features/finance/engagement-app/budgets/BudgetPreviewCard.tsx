@@ -64,7 +64,7 @@ export default function BudgetPreviewCard({
     else if (data && !picked.current) onChange(data.suggested?.lineId ?? null);
     else if (data && value !== null && !data.alternatives.some((a) => a.lineId === value)) onChange(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, preview.isError, startDate, endDate]);
+  }, [data, preview.isError, startDate, endDate, readOnly]);
   const settling = dates !== `${startDate}|${endDate}`;
   return (
     <Box sx={{ gridColumn: "1 / -1", border: 1, borderColor: "divider", borderRadius: 1.5, p: 2 }}>
