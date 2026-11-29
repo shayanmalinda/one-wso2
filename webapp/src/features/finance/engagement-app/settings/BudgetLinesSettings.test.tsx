@@ -111,7 +111,7 @@ describe("BudgetLinesSettings", () => {
     fireEvent.change(screen.getByLabelText(/^Function/), {
       target: { value: "Sales" },
     });
-    fireEvent.change(screen.getByLabelText(/^Budget Line/), {
+    fireEvent.change(screen.getByLabelText(/^Sub Function/), {
       target: { value: "North & South" },
     });
     fireEvent.change(screen.getByLabelText(/^Budget \(USD\)/), {

@@ -35,7 +35,7 @@ import { useListView } from "../model/useListView";
 
 const columnsOf = (holderNames: (l: BudgetLine) => string): Column<BudgetLine>[] => [
   { key: "function", label: "Function", sortKey: "function", sortValue: (l) => l.functionName, render: (l) => l.functionName },
-  { key: "line", label: "Budget Line", sortKey: "line", sortValue: (l) => l.subFunction, render: (l) => l.subFunction },
+  { key: "line", label: "Sub Function", sortKey: "line", sortValue: (l) => l.subFunction, render: (l) => l.subFunction },
   { key: "holder", label: "Budget Holders", sortKey: "holder", sortValue: holderNames, render: (l) => <BudgetHolders emails={l.holderEmails} /> },
   { key: "budget", label: "Budget (USD)", align: "right", sortKey: "budget", sortValue: (l) => l.amountUsd, render: (l) => n2(l.amountUsd) },
   { key: "status", label: "Status", sortKey: "status", sortValue: (l) => l.status, render: (l) => l.status },
@@ -161,7 +161,7 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
       onClose={onClose}
       onConfirm={() => {
         const amount = Number(f.amount);
-        if (!f.functionName.trim() || !f.subFunction.trim() || f.amount.trim() === "" || !Number.isFinite(amount) || amount < 0) return setError("Function, Budget Line and a Budget of 0 or more are required.");
+        if (!f.functionName.trim() || !f.subFunction.trim() || f.amount.trim() === "" || !Number.isFinite(amount) || amount < 0) return setError("Function, Sub Function and a Budget of 0 or more are required.");
         if (year === undefined) return setError("The budget year is still loading. Try again in a moment.");
         setError(undefined);
         const body = {
@@ -195,7 +195,7 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
           onInputChange={(_, v) => setF((x) => ({ ...x, functionName: v }))}
           renderInput={(params) => <TextField {...params} required label="Function" slotProps={{ htmlInput: { ...params.inputProps, maxLength: 100 } }} />}
         />
-        <TextField size="small" required label="Budget Line" value={f.subFunction} onChange={set("subFunction")} slotProps={{ htmlInput: { maxLength: 150 } }} />
+        <TextField size="small" required label="Sub Function" value={f.subFunction} onChange={set("subFunction")} slotProps={{ htmlInput: { maxLength: 150 } }} />
         <TextField size="small" required type="number" label="Budget (USD)" value={f.amount} onChange={set("amount")} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
         <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
           <PersonPicker label="Budget Holders" value={null} onChange={addHolder} clearOnPick />
