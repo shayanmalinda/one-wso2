@@ -60,6 +60,13 @@ describe("AllocationDialog travel budget", () => {
     expect(state.mutate.mock.calls[0][0].body.budgetLineId).toBeUndefined();
   });
 
+  it("shows the budget read-only before travel is chosen, and hides it when no travel is needed", () => {
+    draw();
+    expect(screen.getByText("Read-only budget")).toBeInTheDocument();
+    chooseTravel("No");
+    expect(screen.queryByText("Read-only budget")).not.toBeInTheDocument();
+  });
+
   it("shows a read-only budget for a tentative allocation, and sends no line", () => {
     draw();
     chooseTravel("Yes");

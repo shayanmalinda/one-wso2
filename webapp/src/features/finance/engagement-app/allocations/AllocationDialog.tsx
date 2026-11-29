@@ -179,7 +179,7 @@ export default function AllocationDialog({
         {!needsStatus ? <span /> : null}
         {budgetPreview && trip ? (
           <BudgetPreviewCard engagementId={e.id} travellerEmail={consultant.email} startDate={f.start} endDate={f.end} value={budgetLine} onChange={setBudgetLine} />
-        ) : budgetPreview && f.travel === "Yes" ? (
+        ) : budgetPreview && f.travel !== "No" ? (
           <BudgetPreviewCard readOnly engagementId={e.id} travellerEmail={consultant.email} startDate={f.start} endDate={f.end} value={null} onChange={() => undefined} />
         ) : null}
         <TextField
