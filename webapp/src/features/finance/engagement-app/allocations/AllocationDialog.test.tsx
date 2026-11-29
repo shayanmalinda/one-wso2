@@ -23,6 +23,8 @@ vi.mock("../api/useEngagementMutations", () => ({
 }));
 vi.mock("../api/useEngagementUserInfo", () => ({ useEngagementAccess: () => ({ budgetPreview: true }) }));
 vi.mock("@context/notifications/NotificationsContext", () => ({ useNotifications: () => ({ showSuccess: vi.fn() }) }));
+const prefetch = vi.fn();
+vi.mock("../api/budgetApi", () => ({ useBudgetPreview: (...args: unknown[]) => prefetch(...args) }));
 vi.mock("../budgets/BudgetPreviewCard", () => ({
   default: ({ onChange, readOnly }: { onChange: (id: number | null) => void; readOnly?: boolean }) =>
     readOnly ? <p>Read-only budget</p> : <button type="button" onClick={() => onChange(7)}>Pick line 7</button>,
@@ -60,11 +62,12 @@ describe("AllocationDialog travel budget", () => {
     expect(state.mutate.mock.calls[0][0].body.budgetLineId).toBeUndefined();
   });
 
-  it("shows the budget read-only before travel is chosen, and hides it when no travel is needed", () => {
+  it("loads the budget before travel is chosen but shows it only for travel", () => {
     draw();
-    expect(screen.getByText("Read-only budget")).toBeInTheDocument();
-    chooseTravel("No");
     expect(screen.queryByText("Read-only budget")).not.toBeInTheDocument();
+    expect(prefetch).toHaveBeenLastCalledWith(expect.objectContaining({ engagementId: "1" }), true);
+    chooseTravel("No");
+    expect(prefetch).toHaveBeenLastCalledWith(expect.anything(), false);
   });
 
   it("shows a read-only budget for a tentative allocation, and sends no line", () => {

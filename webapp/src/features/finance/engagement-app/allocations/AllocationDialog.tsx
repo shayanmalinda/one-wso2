@@ -28,6 +28,7 @@ import { addDays, fmtRange } from "../model/format";
 import { defaultEnd, validateAllocation, willCreateTrip, type AllocationFormState } from "../model/allocationForm";
 import { INTERNAL_START_STATUSES } from "../model/statuses";
 import BudgetPreviewCard from "../budgets/BudgetPreviewCard";
+import { useBudgetPreview } from "../api/budgetApi";
 
 /** Add New Allocation (AddNewAllocationPopup.js), for one consultant on one engagement: the legacy fields in the legacy order. */
 export default function AllocationDialog({
@@ -66,6 +67,9 @@ export default function AllocationDialog({
   const { budgetPreview } = useEngagementAccess();
   const [budgetLine, setBudgetLine] = useState<number | null>(null);
   const trip = willCreateTrip(f, cust);
+  // Load the budget while the form is filled in, so the card is ready once travel is chosen.
+  const datesOk = /^\d{4}-\d{2}-\d{2}$/.test(f.start) && /^\d{4}-\d{2}-\d{2}$/.test(f.end) && f.end >= f.start;
+  useBudgetPreview({ engagementId: e.id, travellerEmail: consultant.email, startDate: f.start, endDate: f.end }, budgetPreview && f.travel !== "No" && datesOk);
   const create = useCreateAllocation();
   const idem = useIdempotencyKey();
   // Default allocations the backend would trim or split: asked once, then resent with the go-ahead.
@@ -179,7 +183,7 @@ export default function AllocationDialog({
         {!needsStatus ? <span /> : null}
         {budgetPreview && trip ? (
           <BudgetPreviewCard engagementId={e.id} travellerEmail={consultant.email} startDate={f.start} endDate={f.end} value={budgetLine} onChange={setBudgetLine} />
-        ) : budgetPreview && f.travel !== "No" ? (
+        ) : budgetPreview && f.travel === "Yes" ? (
           <BudgetPreviewCard readOnly engagementId={e.id} travellerEmail={consultant.email} startDate={f.start} endDate={f.end} value={null} onChange={() => undefined} />
         ) : null}
         <TextField
