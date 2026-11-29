@@ -47,6 +47,22 @@ describe("BudgetSummaryTable", () => {
     expect(screen.getByText("3,200,000.00")).toBeInTheDocument();
   });
 
+  it("shows the summary strip, the Sub Function and Used columns, and sorts by used percent", () => {
+    const low = { ...fig, budgetUsd: 1000, spentUsd: 100, committedUsd: 0, leftUsd: 900, usedPercent: 10 };
+    const s = { ...summary, lines: [{ ...summary.lines[0], lineId: 1, name: "Low", ...low }, summary.lines[0]] };
+    render(<BudgetSummaryTable summary={s} />);
+    expect(screen.getByText("Total Budget")).toBeInTheDocument();
+    expect(screen.getByText("Left for the year")).toBeInTheDocument();
+    expect(screen.getByText("1 line at 80% or more")).toBeInTheDocument();
+    expect(screen.getByText("Sub Function")).toBeInTheDocument();
+    expect(screen.getByText("Used")).toBeInTheDocument();
+    expect(screen.getAllByText("120.0%")).toHaveLength(2);
+    const names = screen.getAllByRole("row").map((r) => r.textContent ?? "");
+    expect(names.findIndex((t) => t.startsWith("SalesEU"))).toBeLessThan(names.findIndex((t) => t.startsWith("SalesLow")));
+    expect(names.findIndex((t) => t.startsWith("Unassigned") || t.includes("No budget line"))).toBeGreaterThan(names.findIndex((t) => t.startsWith("SalesLow")));
+    expect(screen.getAllByRole("meter").length).toBeGreaterThan(2);
+  });
+
   it("shows no notice when everything loaded and converted", () => {
     render(<BudgetSummaryTable summary={summary} />);
     expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument();

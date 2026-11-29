@@ -22,15 +22,19 @@ import BudgetHolders from "./BudgetHolders";
 import { Empty } from "../components/ListCard";
 import { Two } from "../components/StatusChips";
 import { n2, plural } from "../model/format";
-import { percent } from "./budgetFormat";
+import BudgetMeter, { BudgetLegend, meterStatus } from "./BudgetMeter";
+import { percent, usd } from "./budgetFormat";
 
 type Row = { readonly kind: "line"; readonly line: SummaryLine } | { readonly kind: "unassigned" } | { readonly kind: "total" };
+
+const QUIET = { color: "text.secondary" } as const;
 
 const num = (n: number): ReactNode => n2(n);
 
 /** The budget, what has been spent, what is committed and what is left, per budget line, with the spend that has no line and the totals. */
 export default function BudgetSummaryTable({ summary }: { readonly summary?: BudgetSummary }): JSX.Element {
-  const rows: readonly Row[] = summary ? [...summary.lines.map((line): Row => ({ kind: "line", line })), { kind: "unassigned" }, { kind: "total" }] : [];
+  const sorted = summary ? [...summary.lines].sort((a, b) => b.usedPercent - a.usedPercent) : [];
+  const rows: readonly Row[] = summary ? [...sorted.map((line): Row => ({ kind: "line", line })), { kind: "unassigned" }, { kind: "total" }] : [];
   const figure =
     (pick: (f: LineFigures) => number, cell: (n: number) => ReactNode = num) =>
     (r: Row): ReactNode =>
@@ -40,7 +44,7 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
     { key: "function", label: "Function", render: (r) => (r.kind === "line" ? r.line.functionName : r.kind === "total" ? <strong>Total</strong> : "Unassigned") },
     {
       key: "line",
-      label: "Budget Line",
+      label: "Sub Function",
       render: (r) =>
         r.kind === "line" ? (
           <Two main={r.line.name} sub={r.line.status === "Retired" ? "Retired" : undefined} />
@@ -57,11 +61,30 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
       key: "spent",
       label: "Spent (USD)",
       align: "right",
-      render: (r) => (r.kind === "unassigned" && summary ? num(summary.unassigned.spentUsd) : figure((f) => f.spentUsd)(r)),
+      render: (r) => <Box component="span" sx={QUIET}>{r.kind === "unassigned" && summary ? num(summary.unassigned.spentUsd) : figure((f) => f.spentUsd)(r)}</Box>,
     },
-    { key: "committed", label: "Committed (USD)", align: "right", render: figure((f) => f.committedUsd) },
+    { key: "committed", label: "Committed (USD)", align: "right", render: (r) => <Box component="span" sx={QUIET}>{figure((f) => f.committedUsd)(r)}</Box> },
     { key: "left", label: "Left (USD)", align: "right", render: figure((f) => f.leftUsd, left) },
-    { key: "used", label: "% Used", align: "right", render: figure((f) => f.usedPercent, percent) },
+    {
+      key: "used",
+      label: "Used",
+      width: 160,
+      render: (r) => {
+        const f = r.kind === "line" ? r.line : r.kind === "total" ? summary?.totals : undefined;
+        if (!f) return r.kind === "unassigned" ? "—" : null;
+        const name = r.kind === "line" ? r.line.name : "Total";
+        const status = meterStatus(f.usedPercent);
+        const text = <Box component="span" sx={{ fontVariantNumeric: "tabular-nums", minWidth: 48, textAlign: "right", fontWeight: status === "neutral" ? 400 : 600 }}>{percent(f.usedPercent)}</Box>;
+        return (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 140 }}>
+            <Box sx={{ flex: 1, minWidth: 70 }}>
+              <BudgetMeter compact label={name} budget={f.budgetUsd} spent={f.spentUsd} committed={f.committedUsd} />
+            </Box>
+            {r.kind === "total" ? <strong>{text}</strong> : text}
+          </Box>
+        );
+      },
+    },
   ];
   return (
     <>
@@ -80,6 +103,7 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
           {`${plural(summary.unconverted.count, "row")} without an exchange rate ${summary.unconverted.count === 1 ? "is" : "are"} left out of these figures.`}
         </Alert>
       ) : null}
+      {summary ? <SummaryStrip summary={summary} /> : null}
       <EaTable
         ariaLabel="Travel budget by budget line"
         columns={columns}
@@ -96,5 +120,37 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
         Converted to USD at NetSuite&apos;s rate on the day each trip was allocated.
       </Typography>
     </>
+  );
+}
+
+function Tile({ label, value }: { readonly label: string; readonly value: string }): JSX.Element {
+  return (
+    <Box sx={{ minWidth: 120 }}>
+      <Typography sx={{ fontSize: 12, color: "text.secondary" }}>{label}</Typography>
+      <Typography sx={{ fontSize: 18, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+    </Box>
+  );
+}
+
+/** The whole year at a glance: the four totals, one meter and how many lines are close to their budget. */
+function SummaryStrip({ summary }: { readonly summary: BudgetSummary }): JSX.Element {
+  const t = summary.totals;
+  const near = summary.lines.filter((l) => l.usedPercent >= 80).length;
+  return (
+    <Box aria-label="Travel budget summary" role="group" sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, p: 2, mb: 1.5, display: "grid", gap: 1.5 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: "12px 32px" }}>
+        <Tile label="Total Budget" value={usd(t.budgetUsd)} />
+        <Tile label="Spent" value={usd(t.spentUsd)} />
+        <Tile label="Committed (estimate)" value={usd(t.committedUsd)} />
+        <Tile label="Left for the year" value={usd(t.leftUsd)} />
+      </Box>
+      <BudgetMeter label="All budget lines" budget={t.budgetUsd} spent={t.spentUsd} committed={t.committedUsd} />
+      <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 1 }}>
+        <BudgetLegend spent={t.spentUsd} committed={t.committedUsd} />
+        <Typography sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary" }}>
+          {near === 0 ? "No lines at 80% or more" : `${plural(near, "line")} at 80% or more`}
+        </Typography>
+      </Box>
+    </Box>
   );
 }

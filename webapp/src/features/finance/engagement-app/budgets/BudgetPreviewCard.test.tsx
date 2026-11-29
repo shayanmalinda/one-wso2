@@ -60,9 +60,27 @@ describe("BudgetPreviewCard", () => {
     const onChange = draw(vi.fn(), 7);
     expect(onChange).toHaveBeenCalledWith(7);
     expect(screen.getByText("Suggested from the engagement's region")).toBeInTheDocument();
-    expect(screen.getByText("Committed (estimate)")).toBeInTheDocument();
     expect(screen.getByText("Based on 14 past trips")).toBeInTheDocument();
     expect(screen.getByText("A typical trip to Germany costs about USD 2,800. This line has USD 1,950 left. You can still add the allocation.")).toBeInTheDocument();
+  });
+
+  it("shows the headline, the meter, the legend and the over text", () => {
+    const line = { ...preview.line!, budgetUsd: 30000, leftUsd: 250, usedPercent: 99.2 };
+    state.q = { data: { ...preview, line }, isPending: false, isError: false };
+    draw(vi.fn(), 7);
+    expect(screen.getByText("USD 250 left of 30,000")).toBeInTheDocument();
+    expect(screen.getByText("Spent USD 21,350.10")).toBeInTheDocument();
+    expect(screen.getByText("Committed USD 8,400")).toBeInTheDocument();
+    expect(screen.getByText("This trip about USD 2,800")).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "100");
+    expect(screen.getByText("+USD 2,550.10 over")).toBeInTheDocument();
+  });
+
+  it("shows only what is left for a line other than the suggestion", () => {
+    state.q = { data: preview, isPending: false, isError: false };
+    draw(vi.fn(), 3);
+    expect(screen.getByText("USD 51,200 left")).toBeInTheDocument();
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
   });
 
   it("shows when the figures were read, and no caption when the time is unknown", () => {
@@ -82,7 +100,7 @@ describe("BudgetPreviewCard", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText("Sales: EU")).toBeInTheDocument();
     expect(screen.getByText("Suggested from the engagement's region. The line is set when the allocation is confirmed.")).toBeInTheDocument();
-    expect(screen.getByText("USD 1,950")).toBeInTheDocument();
+    expect(screen.getByText("USD 1,950 left of 75,000")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
@@ -99,7 +117,7 @@ describe("BudgetPreviewCard", () => {
   it("uses this country when the country is blank", () => {
     state.q = { data: { ...preview, country: undefined }, isPending: false, isError: false };
     draw(vi.fn(), 7);
-    expect(screen.getByText("Typical trip to this country")).toBeInTheDocument();
+    expect(screen.getByText("Based on 14 past trips")).toBeInTheDocument();
     expect(screen.getByText(/A typical trip to this country costs about/)).toBeInTheDocument();
   });
 

@@ -20,8 +20,8 @@ import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import { useBudgetPreview, type BudgetPreview } from "../api/budgetApi";
 import { utcStamp } from "../dashboard/travelCosts/costFormat";
 import { DelayedSkeleton } from "../components/EaSkeletons";
-import { FactsGrid } from "../components/Facts";
 import BudgetLinePicker from "./BudgetLinePicker";
+import BudgetMeter, { BudgetLegend } from "./BudgetMeter";
 import { sourceText, usd } from "./budgetFormat";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -113,24 +113,28 @@ function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; v
   const typical = p.typicalCost;
   const country = p.country || "this country";
   const warning = value !== null && typical?.usd !== undefined && left !== undefined && (isSuggested ? p.warning : typical.usd > left);
-  const facts = [
-    isSuggested && p.line && { label: "Budget", value: usd(p.line.budgetUsd) },
-    isSuggested && p.line && { label: "Spent", value: usd(p.line.spentUsd) },
-    isSuggested && p.line && { label: "Committed (estimate)", value: usd(p.line.committedUsd) },
-    left !== undefined && value !== null && { label: "Left", value: usd(left) },
-    typical && { label: `Typical trip to ${country}`, value: typical.usd === undefined ? "—" : <>{usd(typical.usd)}<Typography variant="caption" component="div" color="text.secondary">{typicalBasis(typical, country)}</Typography></> },
-  ];
+  const name = p.alternatives.find((a) => a.lineId === value)?.name ?? (isSuggested ? p.suggested?.name : undefined);
+  const fig = isSuggested ? p.line : undefined;
+  const tripUsd = typical?.usd;
+  const headline = fig
+    ? fig.leftUsd >= 0
+      ? `${usd(fig.leftUsd)} left of ${fig.budgetUsd.toLocaleString("en-US")}`
+      : `${usd(-fig.leftUsd)} over ${fig.budgetUsd.toLocaleString("en-US")}`
+    : left !== undefined && value !== null
+      ? `${usd(left)} left`
+      : undefined;
+  const basis = typical ? typicalBasis(typical, country) : undefined;
   return (
     <Box sx={{ display: "grid", gap: 1.5 }}>
+      {name ? (
+        <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: 2 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{name}</Typography>
+          <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>{headline ?? ""}</Typography>
+          {readOnly && p.suggested ? <Typography variant="caption" color="text.secondary" sx={{ flexBasis: "100%" }}>{`${sourceText(p.source)}. The line is set when the allocation is confirmed.`}</Typography> : null}
+        </Box>
+      ) : null}
       {readOnly ? (
-        p.suggested ? (
-          <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.suggested.name}</Typography>
-            <Typography variant="caption" color="text.secondary">{`${sourceText(p.source)}. The line is set when the allocation is confirmed.`}</Typography>
-          </Box>
-        ) : (
-          <Alert severity="info">No budget line could be suggested. The line is chosen when the allocation is confirmed.</Alert>
-        )
+        p.suggested ? null : <Alert severity="info">No budget line could be suggested. The line is chosen when the allocation is confirmed.</Alert>
       ) : (
         <BudgetLinePicker
           value={value}
@@ -142,7 +146,8 @@ function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; v
       {!p.suggested && !readOnly ? (
         <Alert severity="info">No budget line could be suggested. Choose one, or leave it empty and the travel budget owner will be asked to choose.</Alert>
       ) : null}
-      <FactsGrid columns={2} facts={facts} />
+      {fig ? <BudgetMeter label={name ?? "Travel budget"} budget={fig.budgetUsd} spent={fig.spentUsd} committed={fig.committedUsd} trip={tripUsd} /> : null}
+      {fig || tripUsd !== undefined || basis ? <BudgetLegend spent={fig?.spentUsd} committed={fig?.committedUsd} trip={tripUsd} caption={basis} /> : null}
       {asOf ? <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>As of {utcStamp(new Date(asOf).toISOString())}</Typography> : null}
       {warning && typical?.usd !== undefined && left !== undefined ? (
         <Alert severity="warning">{`A typical trip to ${country} costs about ${usd(typical.usd)}. This line has ${usd(left)} left. ${still}`}</Alert>
