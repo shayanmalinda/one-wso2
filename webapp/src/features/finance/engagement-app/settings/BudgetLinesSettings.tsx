@@ -15,13 +15,16 @@
 // under the License.
 
 import { useState, type JSX } from "react";
-import { Autocomplete, Box, Button, MenuItem, TextField } from "@wso2/oxygen-ui";
+import { Autocomplete, Box, Button, MenuItem, Stack, TextField } from "@wso2/oxygen-ui";
 import { PlusIcon } from "@wso2/oxygen-ui-icons-react";
 import { useNotifications } from "@context/notifications/NotificationsContext";
 import { useBudgetLines, useBudgetSummary, useRetireBudgetLine, useSaveBudgetLine, type BudgetLine } from "../api/budgetApi";
 import { useIdempotencyKey } from "../api/useEngagementMutations";
 import type { EmployeeOption } from "../api/engagementTypes";
 import EaDialog, { ConfirmDialog } from "../components/EaDialog";
+import { usePeopleFaces } from "../api/usePeopleFaces";
+import BudgetHolders from "../budgets/BudgetHolders";
+import { PersonChip } from "../components/PersonChip";
 import PersonPicker from "../components/PersonPicker";
 import EaTable, { type Column } from "../components/EaTable";
 import { Empty, Failed } from "../components/ListCard";
@@ -30,11 +33,10 @@ import { n2 } from "../model/format";
 import { columnAccessors, sortRows } from "../model/sorting";
 import { useListView } from "../model/useListView";
 
-const COLUMNS: Column<BudgetLine>[] = [
+const columnsOf = (holderNames: (l: BudgetLine) => string): Column<BudgetLine>[] => [
   { key: "function", label: "Function", sortKey: "function", sortValue: (l) => l.functionName, render: (l) => l.functionName },
   { key: "line", label: "Budget Line", sortKey: "line", sortValue: (l) => l.subFunction, render: (l) => l.subFunction },
-  { key: "holder", label: "Budget Holder", sortKey: "holder", sortValue: (l) => l.holderName, render: (l) => l.holderName || "—" },
-  { key: "email", label: "Holder Email", render: (l) => l.holderEmail || "—" },
+  { key: "holder", label: "Budget Holders", sortKey: "holder", sortValue: holderNames, render: (l) => <BudgetHolders emails={l.holderEmails} /> },
   { key: "budget", label: "Budget (USD)", align: "right", sortKey: "budget", sortValue: (l) => l.amountUsd, render: (l) => n2(l.amountUsd) },
   { key: "status", label: "Status", sortKey: "status", sortValue: (l) => l.status, render: (l) => l.status },
 ];
@@ -56,8 +58,11 @@ export default function BudgetLinesSettings(): JSX.Element {
       { id: l.id, body: { ...l, status: "Active" } },
       { onSuccess: () => notify.showSuccess("Budget line reactivated"), onError: (e) => notify.showError(e instanceof Error ? e.message : "Could not reactivate the budget line") },
     );
+  const faceOf = usePeopleFaces();
+  const holderNames = (l: BudgetLine) => l.holderEmails.map((e) => faceOf(e).fullName ?? e).join(", ");
+  const COLUMNS = columnsOf(holderNames);
   const q = list.search.toLowerCase();
-  const rows = (lines.data ?? []).filter((l) => !q || [l.functionName, l.subFunction, l.holderName, l.holderEmail].some((v) => (v ?? "").toLowerCase().includes(q)));
+  const rows = (lines.data ?? []).filter((l) => !q || [l.functionName, l.subFunction, holderNames(l), ...l.holderEmails].some((v) => v.toLowerCase().includes(q)));
   return (
     <>
       <ListToolbar
@@ -134,8 +139,16 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
     subFunction: line?.subFunction ?? "",
     amount: line ? String(line.amountUsd) : "",
   });
-  const [holder, setHolder] = useState<EmployeeOption | null>(line?.holderEmail ? { email: line.holderEmail, name: line.holderName || line.holderEmail } : null);
-  const [holderTouched, setHolderTouched] = useState(false);
+  const faceOf = usePeopleFaces();
+  const [holders, setHolders] = useState<string[]>([...(line?.holderEmails ?? [])]);
+  // Names of the people picked here, for their chips until the directory has them.
+  const [names, setNames] = useState<Record<string, string>>({});
+  const addHolder = (p: EmployeeOption | null) => {
+    if (!p) return;
+    const email = p.email.trim().toLowerCase();
+    setNames((n) => ({ ...n, [email]: p.name }));
+    setHolders((h) => (h.length >= 10 || h.includes(email) ? h : [...h, email]));
+  };
   const [error, setError] = useState<unknown>();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const year = line?.year ?? lines[0]?.year ?? shown ?? summary.data?.year;
@@ -156,8 +169,7 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
           code: line?.code ?? codeOf(f.functionName, f.subFunction),
           functionName: f.functionName.trim(),
           subFunction: f.subFunction.trim(),
-          holderName: holderTouched ? holder?.name : line?.holderName || undefined,
-          holderEmail: holderTouched ? holder?.email : line?.holderEmail || undefined,
+          holderEmails: holders,
           amountUsd: amount,
           sortOrder: line?.sortOrder ?? Math.max(0, ...lines.map((l) => l.sortOrder)) + 10,
           status: line?.status,
@@ -184,16 +196,15 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
           renderInput={(params) => <TextField {...params} required label="Function" slotProps={{ htmlInput: { ...params.inputProps, maxLength: 100 } }} />}
         />
         <TextField size="small" required label="Budget Line" value={f.subFunction} onChange={set("subFunction")} slotProps={{ htmlInput: { maxLength: 150 } }} />
-        <PersonPicker
-          label="Budget Holder"
-          value={holder}
-          placeholder={!holderTouched && line?.holderName && !line.holderEmail ? `${line.holderName}, search to link` : undefined}
-          onChange={(p) => {
-            setHolder(p);
-            setHolderTouched(true);
-          }}
-        />
         <TextField size="small" required type="number" label="Budget (USD)" value={f.amount} onChange={set("amount")} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
+        <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
+          <PersonPicker label="Budget Holders" value={null} onChange={addHolder} clearOnPick />
+          <Stack direction="row" spacing={0.75} sx={{ mt: 1, flexWrap: "wrap", rowGap: 0.75 }}>
+            {holders.map((e) => (
+              <PersonChip key={e} email={e} name={names[e]} face={faceOf(e)} onDelete={() => setHolders((h) => h.filter((x) => x !== e))} />
+            ))}
+          </Stack>
+        </Box>
       </Box>
     </EaDialog>
   );

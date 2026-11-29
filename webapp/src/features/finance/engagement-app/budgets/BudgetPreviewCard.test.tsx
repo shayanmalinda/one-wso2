@@ -28,7 +28,7 @@ const preview: BudgetPreview = {
   country: "Germany",
   source: "REGION",
   suggested: { lineId: 7, code: "SALES_EU", name: "Sales: EU" },
-  line: { lineId: 7, name: "Sales: EU", budgetUsd: 75000, spentUsd: 21350.1, committedUsd: 8400, leftUsd: 1950, usedPercent: 97.4 },
+  line: { lineId: 7, name: "Sales: EU", holderEmails: [], budgetUsd: 75000, spentUsd: 21350.1, committedUsd: 8400, leftUsd: 1950, usedPercent: 97.4 },
   alternatives: [
     { lineId: 7, code: "SALES_EU", name: "Sales: EU", leftUsd: 1950 },
     { lineId: 3, code: "SALES_APAC", name: "Sales: APAC", leftUsd: 51200 },

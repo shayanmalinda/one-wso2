@@ -18,6 +18,7 @@ import type { JSX, ReactNode } from "react";
 import { Alert, Box, Typography } from "@wso2/oxygen-ui";
 import type { BudgetSummary, LineFigures, SummaryLine } from "../api/budgetApi";
 import EaTable, { type Column } from "../components/EaTable";
+import BudgetHolders from "./BudgetHolders";
 import { Empty } from "../components/ListCard";
 import { Two } from "../components/StatusChips";
 import { n2, plural } from "../model/format";
@@ -50,7 +51,7 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
           />
         ) : null,
     },
-    { key: "holder", label: "Budget Holder", render: (r) => (r.kind === "line" ? r.line.holderName || "—" : null) },
+    { key: "holder", label: "Budget Holders", render: (r) => (r.kind === "line" ? <BudgetHolders emails={r.line.holderEmails} /> : null) },
     { key: "budget", label: "Budget (USD)", align: "right", render: figure((f) => f.budgetUsd) },
     {
       key: "spent",

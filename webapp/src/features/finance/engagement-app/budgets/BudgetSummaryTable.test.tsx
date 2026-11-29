@@ -14,7 +14,11 @@
 // specific language governing permissions and limitations
 // under the License.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../api/usePeopleFaces", () => ({
+  usePeopleFaces: () => (e: string) => (e === "r@wso2.com" ? { fullName: "Ricardo Diaz" } : {}),
+}));
 import { render, screen } from "@testing-library/react";
 import type { BudgetSummary } from "../api/budgetApi";
 import BudgetSummaryTable from "./BudgetSummaryTable";
@@ -25,7 +29,7 @@ const summary: BudgetSummary = {
   years: [],
   ratesPending: false,
   expenseAvailable: true,
-  lines: [{ ...fig, lineId: 7, functionName: "Sales", name: "EU", holderName: "Ricardo", status: "Active", trips: 3, openTripsWithoutCost: 1 }],
+  lines: [{ ...fig, lineId: 7, functionName: "Sales", name: "EU", holderEmails: ["r@wso2.com"], status: "Active", trips: 3, openTripsWithoutCost: 1 }],
   totals: { ...fig, budgetUsd: 3200000, leftUsd: 5 },
   unassigned: { spentUsd: 4120.55, tripsWithoutLine: 1, noTripSpendUsd: 0 },
   needsLineCount: 1,
@@ -35,7 +39,7 @@ const summary: BudgetSummary = {
 describe("BudgetSummaryTable", () => {
   it("shows the line, the Unassigned row with spent only, and the Total", () => {
     render(<BudgetSummaryTable summary={summary} />);
-    expect(screen.getByText("Ricardo")).toBeInTheDocument();
+    expect(screen.getByText("Ricardo Diaz")).toBeInTheDocument();
     expect(screen.getByText("Unassigned")).toBeInTheDocument();
     expect(screen.getByText("4,120.55")).toBeInTheDocument();
     expect(screen.getByText("1 travel request")).toBeInTheDocument();

@@ -52,8 +52,7 @@ export interface WBudgetLine {
   functionName: string;
   subFunction: string;
   name?: string;
-  holderName?: string | null;
-  holderEmail?: string | null;
+  holderEmails?: string[] | null;
   amountUsd: number;
   status: string;
   sortOrder: number;
@@ -65,7 +64,7 @@ export interface WBudgetPreview {
   country?: string;
   suggested?: (WLineRef & { code: string }) | null;
   source?: SuggestionSource;
-  line?: (WFigures & { lineId: number; name: string; holderName?: string | null }) | null;
+  line?: (WFigures & { lineId: number; name: string; holderEmails?: string[] | null }) | null;
   alternatives?: { lineId: number; code: string; name: string; leftUsd: number }[];
   typicalCost?: { usd?: number | null; basis: "country" | "global" | "none"; sampleSize: number } | null;
   warning?: boolean;
@@ -86,7 +85,7 @@ export interface WBudgetSummary {
     code: string;
     functionName: string;
     name: string;
-    holderName?: string | null;
+    holderEmails?: string[] | null;
     status: string;
     trips: number;
     openTripsWithoutCost: number;
@@ -127,8 +126,8 @@ export interface BudgetLine {
   readonly subFunction: string;
   /** "Sales: EU". */
   readonly name: string;
-  readonly holderName?: string;
-  readonly holderEmail?: string;
+  /** Work emails of the holders; names and photos come from the people directory. */
+  readonly holderEmails: readonly string[];
   readonly amountUsd: number;
   readonly status: "Active" | "Retired";
   readonly sortOrder: number;
@@ -147,7 +146,7 @@ export interface BudgetPreview {
   readonly country?: string;
   readonly suggested?: { readonly lineId: number; readonly code: string; readonly name: string };
   readonly source: SuggestionSource;
-  readonly line?: LineFigures & { readonly lineId: number; readonly name: string; readonly holderName?: string };
+  readonly line?: LineFigures & { readonly lineId: number; readonly name: string; readonly holderEmails: readonly string[] };
   readonly alternatives: readonly { readonly lineId: number; readonly code: string; readonly name: string; readonly leftUsd: number }[];
   readonly typicalCost?: { readonly usd?: number; readonly basis: "country" | "global" | "none"; readonly sampleSize: number };
   readonly warning: boolean;
@@ -159,7 +158,7 @@ export interface SummaryLine extends LineFigures {
   readonly functionName: string;
   /** The sub function ("EU"): the Budget Line column. */
   readonly name: string;
-  readonly holderName?: string;
+  readonly holderEmails: readonly string[];
   readonly status: string;
   readonly trips: number;
   readonly openTripsWithoutCost: number;
@@ -213,8 +212,7 @@ export const budgetLine = (l: WBudgetLine): BudgetLine => ({
   functionName: l.functionName,
   subFunction: l.subFunction,
   name: l.name || budgetLineName(l),
-  holderName: opt(l.holderName),
-  holderEmail: opt(l.holderEmail),
+  holderEmails: l.holderEmails ?? [],
   amountUsd: l.amountUsd,
   status: l.status === "Retired" ? "Retired" : "Active",
   sortOrder: l.sortOrder,
@@ -227,7 +225,7 @@ export const budgetPreview = (p: WBudgetPreview): BudgetPreview => ({
   country: opt(p.country),
   suggested: p.suggested ? { lineId: p.suggested.lineId, code: p.suggested.code, name: p.suggested.name } : undefined,
   source: p.source ?? "NONE",
-  line: p.line ? { ...figures(p.line), lineId: p.line.lineId, name: p.line.name, holderName: opt(p.line.holderName) } : undefined,
+  line: p.line ? { ...figures(p.line), lineId: p.line.lineId, name: p.line.name, holderEmails: p.line.holderEmails ?? [] } : undefined,
   alternatives: p.alternatives ?? [],
   typicalCost: p.typicalCost ? { usd: p.typicalCost.usd ?? undefined, basis: p.typicalCost.basis, sampleSize: p.typicalCost.sampleSize } : undefined,
   warning: Boolean(p.warning),
@@ -239,7 +237,7 @@ export const budgetSummary = (s: WBudgetSummary): BudgetSummary => ({
   years: s.years ?? [],
   ratesPending: s.ratesPending,
   expenseAvailable: s.expenseAvailable,
-  lines: s.lines.map((l) => ({ ...figures(l), lineId: l.lineId, functionName: l.functionName, name: l.name, holderName: opt(l.holderName), status: l.status, trips: l.trips, openTripsWithoutCost: l.openTripsWithoutCost })),
+  lines: s.lines.map((l) => ({ ...figures(l), lineId: l.lineId, functionName: l.functionName, name: l.name, holderEmails: l.holderEmails ?? [], status: l.status, trips: l.trips, openTripsWithoutCost: l.openTripsWithoutCost })),
   totals: figures(s.totals),
   unassigned: s.unassigned,
   needsLineCount: s.needsLineCount,
@@ -304,8 +302,8 @@ export interface BudgetLineInput {
   readonly code: string;
   readonly functionName: string;
   readonly subFunction: string;
-  readonly holderName?: string;
-  readonly holderEmail?: string;
+  /** The whole set of holders; leave out to keep the current ones. */
+  readonly holderEmails?: readonly string[];
   readonly amountUsd: number;
   readonly sortOrder: number;
   readonly status?: "Active" | "Retired";
@@ -316,12 +314,11 @@ export const useSaveBudgetLine = () =>
   useEngagementMutation(
     ({ id, body, idempotencyKey }: { id?: number; body: BudgetLineInput; idempotencyKey?: string }, token) => {
       if (id === undefined) return authedPost<unknown>(urls.budgetLines(), token, body, idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined);
-      const { functionName, subFunction, holderName, holderEmail, amountUsd, sortOrder, status } = body;
+      const { functionName, subFunction, holderEmails, amountUsd, sortOrder, status } = body;
       return authedPut<unknown>(urls.budgetLine(id), token, {
         functionName,
         subFunction,
-        holderName: holderName ?? null,
-        holderEmail: holderEmail ?? null,
+        holderEmails,
         amountUsd,
         sortOrder,
         status: status ?? "Active",

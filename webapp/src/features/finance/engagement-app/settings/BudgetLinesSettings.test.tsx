@@ -38,8 +38,13 @@ vi.mock("../api/useEngagementMutations", () => ({
 vi.mock("@context/notifications/NotificationsContext", () => ({
   useNotifications: () => ({ showSuccess: state.success, showError: vi.fn() }),
 }));
+vi.mock("../api/usePeopleFaces", () => ({
+  usePeopleFaces: () => (e: string) => (e === "r@wso2.com" ? { fullName: "Ricardo Diaz" } : {}),
+}));
 vi.mock("../components/PersonPicker", () => ({
-  default: ({ label }: { label: string }) => <input aria-label={label} />,
+  default: ({ label, onChange }: { label: string; onChange: (p: { email: string; name: string }) => void }) => (
+    <button type="button" aria-label={label} onClick={() => onChange({ email: "Gina@WSO2.com", name: "Gina" })} />
+  ),
 }));
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -53,8 +58,7 @@ const eu = {
   functionName: "Sales",
   subFunction: "EU",
   name: "Sales: EU",
-  holderName: "Ricardo",
-  holderEmail: "r@wso2.com",
+  holderEmails: ["r@wso2.com"],
   amountUsd: 75000,
   status: "Active",
   sortOrder: 10,
@@ -65,8 +69,7 @@ const old = {
   code: "SALES_OLD",
   subFunction: "Old",
   name: "Sales: Old",
-  holderName: undefined,
-  holderEmail: undefined,
+  holderEmails: [],
   status: "Retired",
   sortOrder: 20,
 };
@@ -98,7 +101,7 @@ beforeEach(() => {
 describe("BudgetLinesSettings", () => {
   it("lists the lines with their status", () => {
     draw();
-    expect(screen.getByText("Ricardo")).toBeInTheDocument();
+    expect(screen.getByText("Ricardo Diaz")).toBeInTheDocument();
     expect(screen.getByText("Retired")).toBeInTheDocument();
   });
 
@@ -129,9 +132,29 @@ describe("BudgetLinesSettings", () => {
     });
   });
 
+  it("shows a dash when a line has no holders and finds a line by holder name or email", async () => {
+    draw();
+    expect(within(screen.getByText("Retired").closest("tr") as HTMLElement).getByText("—")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Search budget lines"), { target: { value: "ricardo d" } });
+    await vi.waitFor(() => expect(screen.queryByText("Retired")).not.toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText("Search budget lines"), { target: { value: "r@wso2" } });
+    expect(screen.getByText("Ricardo Diaz")).toBeInTheDocument();
+  });
+
+  it("saves the whole set of holders as emails, adding and removing", () => {
+    draw();
+    rowAction("Ricardo Diaz", "Edit");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    const picker = within(screen.getByRole("dialog")).getByRole("button", { name: "Budget Holders" });
+    fireEvent.click(picker);
+    fireEvent.click(picker); // the same person twice counts once
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    expect(state.save.mock.calls[0][0].body.holderEmails).toEqual(["r@wso2.com", "gina@wso2.com"]);
+  });
+
   it("edits a line and keeps its code and status", () => {
     draw();
-    rowAction("Ricardo", "Edit");
+    rowAction("Ricardo Diaz", "Edit");
     fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText(/^Budget \(USD\)/), {
       target: { value: "80000" },
@@ -148,7 +171,7 @@ describe("BudgetLinesSettings", () => {
 
   it("retires an active line after a confirmation", async () => {
     draw();
-    rowAction("Ricardo", "Edit");
+    rowAction("Ricardo Diaz", "Edit");
     fireEvent.click(screen.getByRole("menuitem", { name: "Retire" }));
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {

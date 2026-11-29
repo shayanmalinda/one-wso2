@@ -56,6 +56,7 @@ const lines = [
     functionName: "Sales",
     subFunction: "EU",
     name: "Sales: EU",
+    holderEmails: [] as string[],
     amountUsd: 1,
     status: "Active" as const,
     sortOrder: 1,

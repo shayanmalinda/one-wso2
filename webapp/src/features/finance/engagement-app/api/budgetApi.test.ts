@@ -37,9 +37,9 @@ describe("budget line names", () => {
     expect(budgetLineName({ functionName: "Marketing", subFunction: "Marketing travel" })).toBe("Marketing travel");
   });
 
-  it("takes the backend's name when it sends one, and drops empty holders", () => {
-    const l = budgetLine({ id: 7, year: 2027, code: "SALES_EU", functionName: "Sales", subFunction: "EU", name: "Sales: EU", holderName: null, holderEmail: "", amountUsd: 75000, status: "Retired", sortOrder: 40 });
-    expect(l).toMatchObject({ name: "Sales: EU", holderName: undefined, holderEmail: undefined, status: "Retired" });
+  it("takes the backend's name when it sends one, and reads no holders as an empty list", () => {
+    const l = budgetLine({ id: 7, year: 2027, code: "SALES_EU", functionName: "Sales", subFunction: "EU", name: "Sales: EU", holderEmails: null, amountUsd: 75000, status: "Retired", sortOrder: 40 });
+    expect(l).toMatchObject({ name: "Sales: EU", holderEmails: [], status: "Retired" });
   });
 });
 
@@ -51,7 +51,7 @@ describe("mappers", () => {
       country: "Germany",
       source: "REGION",
       suggested: { lineId: 7, code: "SALES_EU", name: "Sales: EU" },
-      line: { lineId: 7, name: "Sales: EU", holderName: "Ricardo", budgetUsd: 75000, spentUsd: 21350.1, committedUsd: 8400, leftUsd: 45249.9, usedPercent: 39.7 },
+      line: { lineId: 7, name: "Sales: EU", holderEmails: ["r@wso2.com"], budgetUsd: 75000, spentUsd: 21350.1, committedUsd: 8400, leftUsd: 45249.9, usedPercent: 39.7 },
       typicalCost: { usd: null, basis: "none", sampleSize: 0 },
       warning: false,
     });
