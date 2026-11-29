@@ -65,6 +65,17 @@ describe("BudgetPreviewCard", () => {
     expect(screen.getByText("A typical trip to Germany costs about USD 2,800. This line has USD 1,950 left. You can still add the allocation.")).toBeInTheDocument();
   });
 
+  it("shows the suggested line and figures read-only for a tentative allocation", () => {
+    state.q = { data: preview, isPending: false, isError: false };
+    const onChange = vi.fn();
+    render(<BudgetPreviewCard readOnly engagementId="1" travellerEmail="a@wso2.com" startDate="2027-02-01" endDate="2027-02-05" value={null} onChange={onChange} />);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Sales: EU")).toBeInTheDocument();
+    expect(screen.getByText("Suggested from the engagement's region. The line is set when the allocation is confirmed.")).toBeInTheDocument();
+    expect(screen.getByText("USD 1,950")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
   it("uses this country when the country is blank", () => {
     state.q = { data: { ...preview, country: undefined }, isPending: false, isError: false };
     draw(vi.fn(), 7);

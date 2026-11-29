@@ -15,7 +15,7 @@
 // under the License.
 
 import { useState, type JSX } from "react";
-import { Alert, Box, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from "@wso2/oxygen-ui";
+import { Alert, Box, Checkbox, FormControlLabel, MenuItem, TextField } from "@wso2/oxygen-ui";
 import { useNotifications } from "@context/notifications/NotificationsContext";
 import { defaultOverlapsOf } from "../api/engagementHttp";
 import type { AllocationStatus, Engagement, Person, TimelineItem } from "../api/engagementTypes";
@@ -180,9 +180,7 @@ export default function AllocationDialog({
         {budgetPreview && trip ? (
           <BudgetPreviewCard engagementId={e.id} travellerEmail={consultant.email} startDate={f.start} endDate={f.end} value={budgetLine} onChange={setBudgetLine} />
         ) : budgetPreview && f.travel === "Yes" ? (
-          <Typography variant="caption" color="text.secondary" sx={{ gridColumn: "1 / -1", mt: -1 }}>
-            The budget line is chosen when the allocation is confirmed.
-          </Typography>
+          <BudgetPreviewCard readOnly engagementId={e.id} travellerEmail={consultant.email} startDate={f.start} endDate={f.end} value={null} onChange={() => undefined} />
         ) : null}
         <TextField
           size="small"

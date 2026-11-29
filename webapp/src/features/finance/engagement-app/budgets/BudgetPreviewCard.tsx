@@ -37,6 +37,7 @@ export default function BudgetPreviewCard({
   value,
   onChange,
   action = "add",
+  readOnly = false,
 }: {
   readonly engagementId: string;
   readonly travellerEmail: string;
@@ -46,6 +47,8 @@ export default function BudgetPreviewCard({
   readonly onChange: (id: number | null) => void;
   /** What the person can still do, as the dialog words it: add the allocation, or confirm it (a status change). */
   readonly action?: "add" | "confirm";
+  /** A tentative allocation: shows the suggested line and its figures, nothing to pick yet. */
+  readonly readOnly?: boolean;
 }): JSX.Element {
   const still = action === "confirm" ? "You can still confirm it." : "You can still add the allocation.";
   const dates = useDebouncedValue(`${startDate}|${endDate}`, 300);
@@ -56,6 +59,7 @@ export default function BudgetPreviewCard({
   const data = preview.data;
   // A new answer preselects its suggestion until the person picks a line themselves.
   useEffect(() => {
+    if (readOnly) return;
     if (preview.isError || !ok(startDate, endDate) || (data && !data.inScope)) onChange(null);
     else if (data && !picked.current) onChange(data.suggested?.lineId ?? null);
     else if (data && value !== null && !data.alternatives.some((a) => a.lineId === value)) onChange(null);
@@ -88,8 +92,9 @@ export default function BudgetPreviewCard({
       ) : (
         <Body
           p={data}
-          value={value}
+          value={readOnly ? (data.suggested?.lineId ?? null) : value}
           still={still}
+          readOnly={readOnly}
           onPick={(id) => {
             picked.current = true;
             onChange(id);
@@ -100,7 +105,7 @@ export default function BudgetPreviewCard({
   );
 }
 
-function Body({ p, value, still, onPick }: { p: BudgetPreview; value: number | null; still: string; onPick: (id: number | null) => void }): JSX.Element {
+function Body({ p, value, still, readOnly, onPick }: { p: BudgetPreview; value: number | null; still: string; readOnly: boolean; onPick: (id: number | null) => void }): JSX.Element {
   const left = p.alternatives.find((a) => a.lineId === value)?.leftUsd;
   const isSuggested = value !== null && value === p.suggested?.lineId;
   const typical = p.typicalCost;
@@ -115,13 +120,24 @@ function Body({ p, value, still, onPick }: { p: BudgetPreview; value: number | n
   ];
   return (
     <Box sx={{ display: "grid", gap: 1.5 }}>
-      <BudgetLinePicker
-        value={value}
-        lines={p.alternatives.map((a) => ({ id: a.lineId, name: a.name, leftUsd: a.leftUsd }))}
-        onChange={onPick}
-        helperText={isSuggested ? sourceText(p.source) : undefined}
-      />
-      {!p.suggested ? (
+      {readOnly ? (
+        p.suggested ? (
+          <Box>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.suggested.name}</Typography>
+            <Typography variant="caption" color="text.secondary">{`${sourceText(p.source)}. The line is set when the allocation is confirmed.`}</Typography>
+          </Box>
+        ) : (
+          <Alert severity="info">No budget line could be suggested. The line is chosen when the allocation is confirmed.</Alert>
+        )
+      ) : (
+        <BudgetLinePicker
+          value={value}
+          lines={p.alternatives.map((a) => ({ id: a.lineId, name: a.name, leftUsd: a.leftUsd }))}
+          onChange={onPick}
+          helperText={isSuggested ? sourceText(p.source) : undefined}
+        />
+      )}
+      {!p.suggested && !readOnly ? (
         <Alert severity="info">No budget line could be suggested. Choose one, or leave it empty and the travel budget owner will be asked to choose.</Alert>
       ) : null}
       <FactsGrid columns={2} facts={facts} />

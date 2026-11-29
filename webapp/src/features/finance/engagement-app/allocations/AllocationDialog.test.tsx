@@ -24,7 +24,8 @@ vi.mock("../api/useEngagementMutations", () => ({
 vi.mock("../api/useEngagementUserInfo", () => ({ useEngagementAccess: () => ({ budgetPreview: true }) }));
 vi.mock("@context/notifications/NotificationsContext", () => ({ useNotifications: () => ({ showSuccess: vi.fn() }) }));
 vi.mock("../budgets/BudgetPreviewCard", () => ({
-  default: ({ onChange }: { onChange: (id: number | null) => void }) => <button type="button" onClick={() => onChange(7)}>Pick line 7</button>,
+  default: ({ onChange, readOnly }: { onChange: (id: number | null) => void; readOnly?: boolean }) =>
+    readOnly ? <p>Read-only budget</p> : <button type="button" onClick={() => onChange(7)}>Pick line 7</button>,
 }));
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -59,12 +60,12 @@ describe("AllocationDialog travel budget", () => {
     expect(state.mutate.mock.calls[0][0].body.budgetLineId).toBeUndefined();
   });
 
-  it("says the line is chosen later for a tentative allocation, and sends none", () => {
+  it("shows a read-only budget for a tentative allocation, and sends no line", () => {
     draw();
     chooseTravel("Yes");
     fireEvent.click(screen.getByText("Pick line 7"));
     fireEvent.click(screen.getByRole("checkbox", { name: "Tentative Allocation" }));
-    expect(screen.getByText("The budget line is chosen when the allocation is confirmed.")).toBeInTheDocument();
+    expect(screen.getByText("Read-only budget")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add Allocation" }));
     expect(state.mutate.mock.calls[0][0].body.budgetLineId).toBeUndefined();
   });
