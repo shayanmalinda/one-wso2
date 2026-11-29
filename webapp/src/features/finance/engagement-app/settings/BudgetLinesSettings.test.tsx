@@ -38,6 +38,9 @@ vi.mock("../api/useEngagementMutations", () => ({
 vi.mock("@context/notifications/NotificationsContext", () => ({
   useNotifications: () => ({ showSuccess: state.success, showError: vi.fn() }),
 }));
+vi.mock("../components/PersonPicker", () => ({
+  default: ({ label }: { label: string }) => <input aria-label={label} />,
+}));
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";

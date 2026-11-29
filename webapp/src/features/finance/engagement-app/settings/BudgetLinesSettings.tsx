@@ -20,7 +20,9 @@ import { PlusIcon } from "@wso2/oxygen-ui-icons-react";
 import { useNotifications } from "@context/notifications/NotificationsContext";
 import { useBudgetLines, useBudgetSummary, useRetireBudgetLine, useSaveBudgetLine, type BudgetLine } from "../api/budgetApi";
 import { useIdempotencyKey } from "../api/useEngagementMutations";
+import type { EmployeeOption } from "../api/engagementTypes";
 import EaDialog, { ConfirmDialog } from "../components/EaDialog";
+import PersonPicker from "../components/PersonPicker";
 import EaTable, { type Column } from "../components/EaTable";
 import { Empty, Failed } from "../components/ListCard";
 import ListToolbar from "../components/ListToolbar";
@@ -120,7 +122,6 @@ const codeOf = (fn: string, name: string): string =>
     .replace(/^_+|_+$/g, "")
     .slice(0, 40);
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: BudgetLine; year?: number; lines: readonly BudgetLine[]; onClose: () => void }): JSX.Element {
   const save = useSaveBudgetLine();
@@ -131,10 +132,10 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
   const [f, setF] = useState({
     functionName: line?.functionName ?? "",
     subFunction: line?.subFunction ?? "",
-    holderName: line?.holderName ?? "",
-    holderEmail: line?.holderEmail ?? "",
     amount: line ? String(line.amountUsd) : "",
   });
+  const [holder, setHolder] = useState<EmployeeOption | null>(line?.holderEmail ? { email: line.holderEmail, name: line.holderName || line.holderEmail } : null);
+  const [holderTouched, setHolderTouched] = useState(false);
   const [error, setError] = useState<unknown>();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const year = line?.year ?? lines[0]?.year ?? shown ?? summary.data?.year;
@@ -148,7 +149,6 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
       onConfirm={() => {
         const amount = Number(f.amount);
         if (!f.functionName.trim() || !f.subFunction.trim() || f.amount.trim() === "" || !Number.isFinite(amount) || amount < 0) return setError("Function, Budget Line and a Budget of 0 or more are required.");
-        if (f.holderEmail.trim() && !EMAIL.test(f.holderEmail.trim())) return setError("Enter a valid holder email.");
         if (year === undefined) return setError("The budget year is still loading. Try again in a moment.");
         setError(undefined);
         const body = {
@@ -156,8 +156,8 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
           code: line?.code ?? codeOf(f.functionName, f.subFunction),
           functionName: f.functionName.trim(),
           subFunction: f.subFunction.trim(),
-          holderName: f.holderName.trim() || undefined,
-          holderEmail: f.holderEmail.trim() || undefined,
+          holderName: holderTouched ? holder?.name : line?.holderName || undefined,
+          holderEmail: holderTouched ? holder?.email : line?.holderEmail || undefined,
           amountUsd: amount,
           sortOrder: line?.sortOrder ?? Math.max(0, ...lines.map((l) => l.sortOrder)) + 10,
           status: line?.status,
@@ -184,8 +184,15 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
           renderInput={(params) => <TextField {...params} required label="Function" slotProps={{ htmlInput: { ...params.inputProps, maxLength: 100 } }} />}
         />
         <TextField size="small" required label="Budget Line" value={f.subFunction} onChange={set("subFunction")} slotProps={{ htmlInput: { maxLength: 150 } }} />
-        <TextField size="small" label="Budget Holder" value={f.holderName} onChange={set("holderName")} slotProps={{ htmlInput: { maxLength: 255 } }} />
-        <TextField size="small" type="email" label="Holder Email" value={f.holderEmail} onChange={set("holderEmail")} slotProps={{ htmlInput: { maxLength: 255 } }} />
+        <PersonPicker
+          label="Budget Holder"
+          value={holder}
+          placeholder={!holderTouched && line?.holderName && !line.holderEmail ? `${line.holderName}, search to link` : undefined}
+          onChange={(p) => {
+            setHolder(p);
+            setHolderTouched(true);
+          }}
+        />
         <TextField size="small" required type="number" label="Budget (USD)" value={f.amount} onChange={set("amount")} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
       </Box>
     </EaDialog>
