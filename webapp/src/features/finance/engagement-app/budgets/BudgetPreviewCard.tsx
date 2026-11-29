@@ -18,6 +18,7 @@ import { useEffect, useRef, type JSX } from "react";
 import { Alert, Box, Skeleton, Typography } from "@wso2/oxygen-ui";
 import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import { useBudgetPreview, type BudgetPreview } from "../api/budgetApi";
+import { utcStamp } from "../dashboard/travelCosts/costFormat";
 import { DelayedSkeleton } from "../components/EaSkeletons";
 import { FactsGrid } from "../components/Facts";
 import BudgetLinePicker from "./BudgetLinePicker";
@@ -93,6 +94,7 @@ export default function BudgetPreviewCard({
         <Body
           p={data}
           value={readOnly ? (data.suggested?.lineId ?? null) : value}
+          asOf={preview.dataUpdatedAt}
           still={still}
           readOnly={readOnly}
           onPick={(id) => {
@@ -105,7 +107,7 @@ export default function BudgetPreviewCard({
   );
 }
 
-function Body({ p, value, still, readOnly, onPick }: { p: BudgetPreview; value: number | null; still: string; readOnly: boolean; onPick: (id: number | null) => void }): JSX.Element {
+function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; value: number | null; asOf?: number; still: string; readOnly: boolean; onPick: (id: number | null) => void }): JSX.Element {
   const left = p.alternatives.find((a) => a.lineId === value)?.leftUsd;
   const isSuggested = value !== null && value === p.suggested?.lineId;
   const typical = p.typicalCost;
@@ -141,6 +143,7 @@ function Body({ p, value, still, readOnly, onPick }: { p: BudgetPreview; value: 
         <Alert severity="info">No budget line could be suggested. Choose one, or leave it empty and the travel budget owner will be asked to choose.</Alert>
       ) : null}
       <FactsGrid columns={2} facts={facts} />
+      {asOf ? <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>As of {utcStamp(new Date(asOf).toISOString())}</Typography> : null}
       {warning && typical?.usd !== undefined && left !== undefined ? (
         <Alert severity="warning">{`A typical trip to ${country} costs about ${usd(typical.usd)}. This line has ${usd(left)} left. ${still}`}</Alert>
       ) : null}

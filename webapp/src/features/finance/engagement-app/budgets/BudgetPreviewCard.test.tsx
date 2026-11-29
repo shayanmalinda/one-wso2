@@ -65,6 +65,16 @@ describe("BudgetPreviewCard", () => {
     expect(screen.getByText("A typical trip to Germany costs about USD 2,800. This line has USD 1,950 left. You can still add the allocation.")).toBeInTheDocument();
   });
 
+  it("shows when the figures were read, and no caption when the time is unknown", () => {
+    state.q = { data: preview, isPending: false, isError: false, dataUpdatedAt: Date.UTC(2026, 10, 24, 8, 15) };
+    const { unmount } = render(<BudgetPreviewCard engagementId="1" travellerEmail="a@wso2.com" startDate="2027-02-01" endDate="2027-02-05" value={7} onChange={vi.fn()} />);
+    expect(screen.getByText("As of 24 Nov 2026 08:15 UTC")).toBeInTheDocument();
+    unmount();
+    state.q = { data: preview, isPending: false, isError: false, dataUpdatedAt: 0 };
+    draw(vi.fn(), 7);
+    expect(screen.queryByText(/^As of/)).not.toBeInTheDocument();
+  });
+
   it("shows the suggested line and figures read-only for a tentative allocation", () => {
     state.q = { data: preview, isPending: false, isError: false };
     const onChange = vi.fn();
