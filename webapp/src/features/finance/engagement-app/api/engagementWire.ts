@@ -48,6 +48,7 @@ export interface WUserInfo {
   };
   /** Where to ask for access (ACCESS_REQUEST_EMAIL); absent when not set. */
   accessRequestEmail?: string;
+  budgetOwner?: boolean;
 }
 
 export interface WPage<T> {
@@ -337,7 +338,7 @@ export interface WAllocation {
   travelRequired?: boolean;
   clearanceStatus?: ClearanceStatus;
   comment?: string | null;
-  travelRequest?: { jobNumber: string; canOpen?: boolean } | null;
+  travelRequest?: { jobNumber: string; canOpen?: boolean; budgetApproval?: "Pending" | "Approved" | "Rejected"; canChooseBudgetLine?: boolean } | null;
   actions?: { changeStatus?: boolean };
 }
 
@@ -436,6 +437,8 @@ export interface WTripBudget {
   chosenBy?: "USER" | "SYSTEM" | null;
   needsLine: boolean;
   canEdit: boolean;
+  /** The owners' approval; null when the trip needs none. */
+  approval?: { status: "Pending" | "Approved" | "Rejected"; reason?: string | null; decidedBy?: string | null; decidedAt?: string | null } | null;
 }
 
 export interface WTravelRequestSummary {
@@ -467,6 +470,7 @@ export interface WTravelRequestDetail extends WTravelRequestSummary {
   counts?: { perDiems?: number; invoices?: number; payments?: number; cardExpenses?: number; expenseClaims?: number } | null;
   /** With the travel budgets feature on. */
   budget?: WTripBudget | null;
+  budgetHold?: "Pending" | "Rejected" | null;
 }
 
 export interface WPerDiem {

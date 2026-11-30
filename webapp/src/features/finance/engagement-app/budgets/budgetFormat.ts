@@ -18,6 +18,15 @@
 
 import type { AllocationTypeRule, BudgetLine, RuleKind, SuggestionSource } from "../api/budgetApi";
 
+/** The Budget filter of the Travel Requests and Allocations lists: [value, label]. */
+export const BUDGET_FILTER: readonly (readonly [string, string])[] = [
+  ["notSet", "Not set"],
+  ["pending", "Awaiting approval"],
+  ["approved", "Approved"],
+  ["rejected", "Rejected"],
+  ["noApproval", "No approval needed"],
+];
+
 /** "USD 42,300", and "USD 45,249.90" when there are cents. */
 export function usd(amount: number): string {
   const digits = Number.isInteger(amount) ? 0 : 2;

@@ -223,6 +223,10 @@ export function allocation(a: W.WAllocationWithEngagement, parent?: V.Engagement
     travelRequired: a.travelRequired ? "Yes" : "No",
     travelRequest: a.travelRequest?.canOpen ? a.travelRequest.jobNumber : undefined,
     travelRaised: Boolean(a.travelRequest && !a.travelRequest.canOpen),
+    budget:
+      a.travelRequest && (a.travelRequest.budgetApproval || a.travelRequest.canChooseBudgetLine)
+        ? { jobNumber: a.travelRequest.jobNumber, approval: a.travelRequest.budgetApproval, canChooseLine: Boolean(a.travelRequest.canChooseBudgetLine) }
+        : undefined,
     status: canon(a.clearanceStatus ?? "Tentative", ALLOCATION_STATUSES),
     comment: opt(a.comment),
     canChangeStatus: a.actions?.changeStatus,
@@ -343,6 +347,9 @@ export const tripBudget = (t: W.WTripBudget): V.TripBudget => ({
   source: t.source ?? "NONE",
   needsLine: t.needsLine,
   canEdit: t.canEdit,
+  approval: t.approval
+    ? { status: t.approval.status, reason: t.approval.reason || undefined, decidedBy: t.approval.decidedBy || undefined, decidedAt: t.approval.decidedAt || undefined }
+    : undefined,
 });
 
 export function travelDetail(t: W.WTravelRequestDetail): V.TravelRequest {
@@ -363,6 +370,7 @@ export function travelDetail(t: W.WTravelRequestDetail): V.TravelRequest {
     },
     counts: t.counts ?? undefined,
     budget: t.budget ? tripBudget(t.budget) : undefined,
+    budgetHold: t.budgetHold ?? undefined,
   };
 }
 

@@ -21,7 +21,7 @@ import { engagementPaths, myEngagementPaths, type EngagementSegment, type Invoic
 /** The first Finance screen this person may open, in rail order. */
 export function firstFinanceScreen(access: EngagementAccess): string {
   if (access.dashboard) return engagementPaths.dashboard;
-  if (access.approvals) return engagementPaths.approvals();
+  if (access.approvals || access.budgetApprovals) return engagementPaths.approvals();
   if (access.engagements) return engagementPaths.engagements();
   if (access.allocations) return engagementPaths.allocations();
   if (access.travelRequests) return engagementPaths.travelRequests();

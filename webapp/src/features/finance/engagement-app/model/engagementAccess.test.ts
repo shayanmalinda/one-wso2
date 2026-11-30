@@ -214,3 +214,44 @@ describe("travel budgets", () => {
     expect(engagementAccess(user([1, 3])).budgetPreview).toBe(false);
   });
 });
+
+describe("budget owners", () => {
+  const original = window.config;
+  afterEach(() => {
+    window.config = original;
+  });
+  const on = (v: boolean) => {
+    window.config = { ...(original ?? {}), ONE_WSO2_PREVIEW_FEATURES: { travelBudgets: v } } as Window["config"];
+  };
+  const employee: UserInfo = { email: "o@wso2.com", allocations: { privileges: [1], roles: [] }, travel: { privileges: [49], roles: [] }, budgetOwner: true };
+
+  it("lets an owner of a line approve and read their own lines without any role", () => {
+    on(true);
+    const a = engagementAccess(employee);
+    expect(a.budgetApprovals).toBe(true);
+    expect(a.travelBudgets).toBe(true);
+    // Not the Needs a Budget Line list, nor every line, nor the Approvals of engagements.
+    expect(a.budgetFull).toBe(false);
+    expect(a.approvals).toBe(false);
+    expect(a.anyFinance).toBe(true);
+  });
+
+  it("gives a plain employee nothing, and a super admin of both apps the approvals", () => {
+    on(true);
+    expect(engagementAccess({ ...employee, budgetOwner: false }).budgetApprovals).toBe(false);
+    const admin: UserInfo = { ...employee, budgetOwner: false, allocations: { privileges: [1], roles: ["app-allocations-admin-super"] }, travel: { privileges: [49], roles: ["app-travel-admin-super"] } };
+    expect(engagementAccess(admin).budgetApprovals).toBe(true);
+  });
+
+  it("is off with the preview feature off", () => {
+    on(false);
+    const a = engagementAccess(employee);
+    expect([a.budgetApprovals, a.travelBudgets, a.budgetFull]).toEqual([false, false, false]);
+  });
+
+  it("gives the Travel Team every line and the Budget filter", () => {
+    on(true);
+    const team: UserInfo = { email: "t@wso2.com", allocations: { privileges: [1], roles: [] }, travel: { privileges: [1, 5], roles: [] } };
+    expect(engagementAccess(team).budgetFull).toBe(true);
+  });
+});

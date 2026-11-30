@@ -30,7 +30,7 @@ vi.mock("../api/budgetApi", () => ({
 vi.mock("../api/useEngagementUserInfo", () => ({ useEngagementAccess: () => ({ setBudgetLine: true }) }));
 vi.mock("./SetBudgetLineDialog", () => ({ default: ({ jobNumber }: { jobNumber: string }) => <div>Dialog for {jobNumber}</div> }));
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import NeedsBudgetLineList from "./NeedsBudgetLineList";
 
@@ -42,6 +42,14 @@ const draw = (url: string) =>
   );
 
 describe("NeedsBudgetLineList", () => {
+  it("searches by traveller or job number and filters by allocation type, engagement and travel month", () => {
+    draw("/travel-budgets/needs-a-line?year=2027");
+    expect(screen.getByPlaceholderText("Search by traveller or job number")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const dialog = within(screen.getByRole("dialog"));
+    for (const label of ["Allocation Type", "Engagement", "Travel Month"]) expect(dialog.getByLabelText(label)).toBeInTheDocument();
+  });
+
   it("lists the request with a Choose Budget Line action", () => {
     draw("/travel-budgets/needs-a-line");
     expect(screen.getByText("Ann Lee")).toBeInTheDocument();

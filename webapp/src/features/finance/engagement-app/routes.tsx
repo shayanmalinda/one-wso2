@@ -26,6 +26,7 @@ const dashboardModule = () => import("./dashboard/DashboardPage");
 const DashboardPage = lazy(dashboardModule);
 const approvalsModule = () => import("./approvals/ApprovalsPage");
 const ApprovalsPage = lazy(approvalsModule);
+const BudgetApprovalsPage = lazy(() => approvalsModule().then((m) => ({ default: m.BudgetApprovalsPage })));
 const ApprovalsIndex = lazy(() => approvalsModule().then((m) => ({ default: m.ApprovalsIndex })));
 const engagementsModule = () => import("./engagements/EngagementsPage");
 const EngagementsPage = lazy(engagementsModule);
@@ -66,7 +67,7 @@ const MyAllocationsPage = lazy(() => import("./me/MyAllocationsPage"));
 // The page the address opens: fetch its code while sign-in and /user-info are still running, not after them. The first match wins.
 const PRELOAD: readonly (readonly [RegExp, () => Promise<unknown>])[] = [
   [new RegExp(`${ENGAGEMENT_APP_PATH}(/dashboard)?/?$`), dashboardModule],
-  [new RegExp(`${ENGAGEMENT_APP_PATH}/approvals/(internal|marketing)`), approvalsModule],
+  [new RegExp(`${ENGAGEMENT_APP_PATH}/approvals/(internal|marketing|travel-budgets)`), approvalsModule],
   [new RegExp(`${ENGAGEMENT_APP_PATH}/engagements/(customer|internal|marketing)/?$`), engagementsModule],
   [new RegExp(`${ENGAGEMENT_APP_PATH}/engagements/(new/|[^/]+/edit)`), formModule],
   [new RegExp(`(${ENGAGEMENT_APP_PATH}/engagements|/me/allocations)/[^/]+/(allocations|details)`), engagementModule],
@@ -100,9 +101,10 @@ export const engagementRoutes = (
     <Route index element={<EngagementLanding />} />
     <Route path="dashboard" element={gated("dashboard", <DashboardPage />)} />
 
-    <Route path="approvals" element={gated("approvals", <ApprovalsIndex />)} />
+    <Route path="approvals" element={gated(["approvals", "budgetApprovals"], <ApprovalsIndex />)} />
     <Route path="approvals/internal" element={gated("approvals", <ApprovalsPage segment="internal" />)} />
     <Route path="approvals/marketing" element={gated("approvals", <ApprovalsPage segment="marketing" />)} />
+    <Route path="approvals/travel-budgets" element={gated("budgetApprovals", <BudgetApprovalsPage />)} />
     <Route path="approvals/edit/:id" element={gated(["engagements", "approvals"], <EditEngagementPage pending />)} />
 
     <Route path="engagements" element={gated("engagements", <EngagementsIndex />)} />
@@ -136,7 +138,7 @@ export const engagementRoutes = (
 
     <Route path="travel-budgets" element={gated("travelBudgets", <TravelBudgetsIndex />)} />
     <Route path="travel-budgets/overview" element={gated("travelBudgets", <TravelBudgetsPage tab="overview" />)} />
-    <Route path="travel-budgets/needs-a-line" element={gated("travelBudgets", <TravelBudgetsPage tab="needs-a-line" />)} />
+    <Route path="travel-budgets/needs-a-line" element={gated("budgetFull", <TravelBudgetsPage tab="needs-a-line" />)} />
 
     <Route path="search" element={gated("anyFinance", <SearchPage />)} />
 

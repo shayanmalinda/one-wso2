@@ -66,6 +66,8 @@ export interface UserInfo {
   readonly workQueues?: WorkQueues;
   /** Where to ask for access; absent when the backend has none configured. */
   readonly accessRequestEmail?: string;
+  /** The person owns an Active travel budget line (sent only while travel budgets are on). */
+  readonly budgetOwner?: boolean;
 }
 
 /** A list page, the total it was cut from, and the per-tab counts. */
@@ -197,6 +199,8 @@ export interface Allocation {
   readonly travelRequest?: string;
   /** True when a travel request exists that the caller may not open. */
   readonly travelRaised?: boolean;
+  /** The trip's budget approval and whether the caller may choose another line for a Rejected one (Allocate rule). Only with travel budgets on. */
+  readonly budget?: { readonly jobNumber: string; readonly approval?: BudgetApprovalStatus; readonly canChooseLine: boolean };
   readonly status: AllocationStatus;
   readonly comment?: string;
   readonly canChangeStatus?: boolean;
@@ -289,6 +293,18 @@ export interface TripBudget {
   readonly source: "ENGAGEMENT" | "ALLOCATION_TYPE" | "REGION" | "TEAM" | "NONE";
   readonly needsLine: boolean;
   readonly canEdit: boolean;
+  /** The owners' approval of the trip; absent when the line needs none. */
+  readonly approval?: BudgetApproval;
+}
+
+export type BudgetApprovalStatus = "Pending" | "Approved" | "Rejected";
+
+/** "Awaiting Budget Approval", "Budget Approved" or "Budget Rejected". */
+export interface BudgetApproval {
+  readonly status: BudgetApprovalStatus;
+  readonly reason?: string;
+  readonly decidedBy?: string;
+  readonly decidedAt?: string;
 }
 
 export interface TravelRequest extends TravelRequestSummary {
@@ -305,6 +321,8 @@ export interface TravelRequest extends TravelRequestSummary {
   readonly counts?: { readonly perDiems?: number; readonly invoices?: number; readonly payments?: number; readonly cardExpenses?: number; readonly expenseClaims?: number };
   /** The travel budget line of the trip, when the caller may see it. */
   readonly budget?: TripBudget;
+  /** An agent is held while the trip waits for budget approval or was rejected (no actions, the server refuses updates). */
+  readonly budgetHold?: "Pending" | "Rejected";
 }
 
 export interface PerDiem {

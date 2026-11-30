@@ -43,6 +43,16 @@ describe("budget line names", () => {
   });
 });
 
+describe("approval", () => {
+  const base = { id: 7, year: 2027, code: "SALES_EU", functionName: "Sales", subFunction: "EU", amountUsd: 1, status: "Active", sortOrder: 1 };
+
+  it("reads the approval switch, and never as on without an owner", () => {
+    expect(budgetLine({ ...base, holderEmails: ["r@wso2.com"], approvalRequired: true }).approvalRequired).toBe(true);
+    expect(budgetLine({ ...base, holderEmails: [], approvalRequired: true }).approvalRequired).toBe(false);
+    expect(budgetLine({ ...base, holderEmails: ["r@wso2.com"] }).approvalRequired).toBe(false);
+  });
+});
+
 describe("mappers", () => {
   it("maps a preview and treats a missing source as none", () => {
     expect(budgetPreview({ inScope: false })).toEqual({ inScope: false, source: "NONE", alternatives: [], warning: false, ratesPending: false, country: undefined, suggested: undefined, line: undefined, typicalCost: undefined });

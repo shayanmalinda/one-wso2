@@ -37,6 +37,7 @@ import { Empty, Failed, ListCard, SectionTitle } from "../components/ListCard";
 import { PersonTwo } from "../components/PersonChip";
 import { ExpenseStatusChip, TravelStatusChip, Two, Mono } from "../components/StatusChips";
 import { engagementPaths, myEngagementPaths, type TravelTab } from "../engagementPaths";
+import ApprovalChip from "../budgets/ApprovalChip";
 import SetBudgetLineDialog from "../budgets/SetBudgetLineDialog";
 import { TRAVEL } from "../model/engagementAccess";
 import { useSortedRows } from "../model/useSortedRows";
@@ -281,6 +282,13 @@ function InfoTab({ t }: { t: TravelRequest }): JSX.Element {
   const budget = isPreviewEnabled("travelBudgets") ? t.budget : undefined;
   return (
     <Box sx={{ pt: 1 }}>
+      {t.budgetHold ? (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {t.budgetHold === "Rejected"
+            ? "The budget for this travel request was rejected. It cannot be updated unless another budget line is chosen and approved."
+            : "This travel request is waiting for budget approval. It cannot be updated until an owner of the budget line approves it."}
+        </Alert>
+      ) : null}
       <FactsGrid
         columns={3}
         facts={[
@@ -294,9 +302,11 @@ function InfoTab({ t }: { t: TravelRequest }): JSX.Element {
             value: (
               <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
                 <span>{budget.line?.name ?? "Not chosen yet"}</span>
+                {budget.approval ? <ApprovalChip status={budget.approval.status} /> : null}
+                {budget.approval?.status === "Rejected" && budget.approval.reason ? <span>{`Reason: ${budget.approval.reason}`}</span> : null}
                 {budget.canEdit ? (
                   <Button size="small" onClick={() => setChoosing(true)}>
-                    {budget.line ? "Change" : "Choose"}
+                    {budget.approval?.status === "Rejected" ? "Choose Another Budget Line" : budget.line ? "Change" : "Choose"}
                   </Button>
                 ) : null}
               </Stack>

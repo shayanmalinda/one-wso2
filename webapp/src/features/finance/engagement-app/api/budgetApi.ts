@@ -21,6 +21,7 @@ import { engagementServiceUrls as urls, type EngagementQueryParams } from "@conf
 import { isPreviewEnabled } from "@config/previewFeatures";
 import { tripBudget } from "./engagementMappers";
 import type { WTripBudget } from "./engagementWire";
+import type { BudgetApproval, TripBudget } from "./engagementTypes";
 import { useEngagementGet } from "./useEngagementApi";
 import { useEngagementMutation } from "./useEngagementMutations";
 
@@ -54,6 +55,8 @@ export interface WBudgetLine {
   name?: string;
   holderEmails?: string[] | null;
   amountUsd: number;
+  /** Trips on the line need one of its owners to approve. Never true without an owner. */
+  approvalRequired?: boolean;
   status: string;
   sortOrder: number;
 }
@@ -86,6 +89,7 @@ export interface WBudgetSummary {
     functionName: string;
     name: string;
     holderEmails?: string[] | null;
+    approvalRequired?: boolean;
     status: string;
     trips: number;
     openTripsWithoutCost: number;
@@ -126,9 +130,11 @@ export interface BudgetLine {
   readonly subFunction: string;
   /** "Sales: EU". */
   readonly name: string;
-  /** Work emails of the holders; names and photos come from the people directory. */
+  /** Work emails of the owners (the API calls them holders); names and photos come from the people directory. */
   readonly holderEmails: readonly string[];
   readonly amountUsd: number;
+  /** Trips on the line need one of the owners to approve. Needs at least one owner. */
+  readonly approvalRequired: boolean;
   readonly status: "Active" | "Retired";
   readonly sortOrder: number;
 }
@@ -160,6 +166,7 @@ export interface SummaryLine extends LineFigures {
   /** The sub function ("EU"): the Budget Line column. */
   readonly name: string;
   readonly holderEmails: readonly string[];
+  readonly approvalRequired: boolean;
   readonly status: string;
   readonly trips: number;
   readonly openTripsWithoutCost: number;
@@ -185,6 +192,7 @@ export interface NeedsLineItem {
   readonly country: string;
   readonly startDate: string;
   readonly endDate: string;
+  readonly engagementId?: string;
   readonly engagementType?: string;
   readonly customerName?: string;
   readonly suggested?: { readonly lineId: number; readonly name: string };
@@ -215,6 +223,7 @@ export const budgetLine = (l: WBudgetLine): BudgetLine => ({
   name: l.name || budgetLineName(l),
   holderEmails: l.holderEmails ?? [],
   amountUsd: l.amountUsd,
+  approvalRequired: Boolean(l.approvalRequired) && (l.holderEmails ?? []).length > 0,
   status: l.status === "Retired" ? "Retired" : "Active",
   sortOrder: l.sortOrder,
 });
@@ -247,7 +256,7 @@ export const budgetSummary = (s: WBudgetSummary): BudgetSummary => ({
   years: s.years ?? [],
   ratesPending: s.ratesPending,
   expenseAvailable: s.expenseAvailable,
-  lines: s.lines.map((l) => ({ ...figures(l), lineId: l.lineId, functionName: l.functionName, name: l.name, holderEmails: l.holderEmails ?? [], status: l.status, trips: l.trips, openTripsWithoutCost: l.openTripsWithoutCost })),
+  lines: s.lines.map((l) => ({ ...figures(l), lineId: l.lineId, functionName: l.functionName, name: l.name, holderEmails: l.holderEmails ?? [], approvalRequired: Boolean(l.approvalRequired), status: l.status, trips: l.trips, openTripsWithoutCost: l.openTripsWithoutCost })),
   totals: figures(s.totals),
   unassigned: s.unassigned,
   needsLineCount: s.needsLineCount,
@@ -261,6 +270,7 @@ const needsLineItem = (i: WNeedsLineItem): NeedsLineItem => ({
   country: i.country ?? "",
   startDate: i.startDate,
   endDate: i.endDate,
+  engagementId: opt(i.engagementId),
   engagementType: opt(i.engagementType),
   customerName: opt(i.customerName),
   suggested: i.suggested ?? undefined,
@@ -303,6 +313,76 @@ export const useNeedsBudgetLine = (params: EngagementQueryParams, enabled = true
     { enabled: on(enabled), keepPrevious: true },
   );
 
+// ---------------------------------------------------------------- approvals
+
+interface WApprovalItem {
+  jobNumber: string;
+  travellerEmail?: string | null;
+  travellerName?: string | null;
+  country?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  allocationType?: string | null;
+  customerName?: string | null;
+  line?: { lineId: number; name: string } | null;
+  leftUsd?: number | null;
+  typicalCostUsd?: number | null;
+  allocatorEmail?: string | null;
+  allocatorName?: string | null;
+  approval: { status: "Pending" | "Approved" | "Rejected"; reason?: string | null; decidedBy?: string | null; decidedAt?: string | null };
+  canDecide: boolean;
+}
+
+/** A trip in the Budget Approvals list. */
+export interface BudgetApprovalItem {
+  readonly jobNumber: string;
+  readonly travellerEmail: string;
+  readonly travellerName: string;
+  readonly country: string;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly allocationType?: string;
+  readonly customerName?: string;
+  readonly lineName: string;
+  readonly leftUsd?: number;
+  readonly typicalCostUsd?: number;
+  readonly allocatorEmail?: string;
+  readonly allocatorName?: string;
+  readonly approval: BudgetApproval;
+  /** The caller owns the line and the trip is still waiting. */
+  readonly canDecide: boolean;
+}
+
+const approvalItem = (i: WApprovalItem): BudgetApprovalItem => ({
+  jobNumber: i.jobNumber,
+  travellerEmail: i.travellerEmail ?? "",
+  travellerName: i.travellerName || i.travellerEmail || "",
+  country: i.country ?? "",
+  startDate: i.startDate ?? "",
+  endDate: i.endDate ?? "",
+  allocationType: opt(i.allocationType),
+  customerName: opt(i.customerName),
+  lineName: i.line?.name ?? "",
+  leftUsd: i.leftUsd ?? undefined,
+  typicalCostUsd: i.typicalCostUsd ?? undefined,
+  allocatorEmail: opt(i.allocatorEmail),
+  allocatorName: opt(i.allocatorName) ?? opt(i.allocatorEmail),
+  approval: { status: i.approval.status, reason: opt(i.approval.reason), decidedBy: opt(i.approval.decidedBy), decidedAt: opt(i.approval.decidedAt) },
+  canDecide: i.canDecide,
+});
+
+/**
+ * The trips waiting for the signed-in owner's approval (`status` "pending", the default) or decided in the last 90 days ("decided").
+ * `approver` is false for a person who owns no line, so the tab stays hidden.
+ */
+export const useBudgetApprovals = (params: EngagementQueryParams, enabled = true) =>
+  useEngagementGet(
+    ["budgets", "approvals", params],
+    urls.budgetApprovals(params),
+    (w: { items: WApprovalItem[]; total: number; approver?: boolean }) => ({ items: w.items.map(approvalItem), total: w.total, approver: Boolean(w.approver) }),
+    { enabled: on(enabled), keepPrevious: true, staleTime: MINUTE },
+  );
+
 // ---------------------------------------------------------------- writes
 
 const BUDGETS: readonly (readonly unknown[])[] = [["budgets"]];
@@ -312,10 +392,12 @@ export interface BudgetLineInput {
   readonly code: string;
   readonly functionName: string;
   readonly subFunction: string;
-  /** The whole set of holders; leave out to keep the current ones. */
+  /** The whole set of owners; leave out to keep the current ones. */
   readonly holderEmails?: readonly string[];
   readonly amountUsd: number;
   readonly sortOrder: number;
+  /** Left out by an older build: the line keeps its switch. */
+  readonly approvalRequired?: boolean;
   readonly status?: "Active" | "Retired";
 }
 
@@ -324,7 +406,7 @@ export const useSaveBudgetLine = () =>
   useEngagementMutation(
     ({ id, body, idempotencyKey }: { id?: number; body: BudgetLineInput; idempotencyKey?: string }, token) => {
       if (id === undefined) return authedPost<unknown>(urls.budgetLines(), token, body, idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined);
-      const { functionName, subFunction, holderEmails, amountUsd, sortOrder, status } = body;
+      const { functionName, subFunction, holderEmails, amountUsd, sortOrder, status, approvalRequired } = body;
       return authedPut<unknown>(urls.budgetLine(id), token, {
         functionName,
         subFunction,
@@ -332,6 +414,7 @@ export const useSaveBudgetLine = () =>
         amountUsd,
         sortOrder,
         status: status ?? "Active",
+        approvalRequired,
       });
     },
     () => BUDGETS,
@@ -352,6 +435,17 @@ export const useSetTripBudgetLine = () =>
   useEngagementMutation(
     async ({ jobNumber, budgetLineId }: { jobNumber: string; budgetLineId: number | null }, token) => {
       const res = await authedPut<WTripBudget>(urls.tripBudgetLine(jobNumber), token, { budgetLineId });
+      return res ? tripBudget(res) : null;
+    },
+    () => [...BUDGETS, ["travel-requests"]],
+    true,
+  );
+
+/** An owner approves or rejects (with an optional reason) a trip waiting on a line they own. Any one owner decides, once. */
+export const useDecideBudgetApproval = () =>
+  useEngagementMutation(
+    async ({ jobNumber, decision, reason }: { jobNumber: string; decision: "Approved" | "Rejected"; reason?: string }, token): Promise<TripBudget | null> => {
+      const res = await authedPost<WTripBudget>(urls.tripBudgetApproval(jobNumber), token, { decision, reason: reason?.trim() || undefined });
       return res ? tripBudget(res) : null;
     },
     () => [...BUDGETS, ["travel-requests"]],

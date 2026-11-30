@@ -2486,6 +2486,8 @@ export const engagementServiceUrls = {
   budgetRule: (allocationTypeId: string): string => ea(`/budgets/allocation-type-rules/${encodeSegment(allocationTypeId)}`),
   budgetNeedsLine: (params: EngagementQueryParams): string => ea("/budgets/needs-line", params),
   tripBudgetLine: (job: string): string => ea(`/travel-requests/${encodeSegment(job)}/budget-line`),
+  budgetApprovals: (params: EngagementQueryParams): string => ea("/budgets/approvals", params),
+  tripBudgetApproval: (job: string): string => ea(`/budgets/trips/${encodeSegment(job)}/approval`),
 } as const;
 
 export const salesBackendUrl: string = window.config?.ONE_WSO2_REVOPS_BACKEND_URL ?? "";

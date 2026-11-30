@@ -59,6 +59,7 @@ const eu = {
   subFunction: "EU",
   name: "Sales: EU",
   holderEmails: ["r@wso2.com"],
+  approvalRequired: true,
   amountUsd: 75000,
   status: "Active",
   sortOrder: 10,
@@ -70,6 +71,7 @@ const old = {
   subFunction: "Old",
   name: "Sales: Old",
   holderEmails: [],
+  approvalRequired: false,
   status: "Retired",
   sortOrder: 20,
 };
@@ -145,11 +147,45 @@ describe("BudgetLinesSettings", () => {
     draw();
     rowAction("Ricardo Diaz", "Edit");
     fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
-    const picker = within(screen.getByRole("dialog")).getByRole("button", { name: "Budget Holders" });
+    const picker = within(screen.getByRole("dialog")).getByRole("button", { name: "Budget Owners" });
     fireEvent.click(picker);
     fireEvent.click(picker); // the same person twice counts once
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     expect(state.save.mock.calls[0][0].body.holderEmails).toEqual(["r@wso2.com", "gina@wso2.com"]);
+  });
+
+  it("lists whether approval is required and saves the switch", () => {
+    draw();
+    expect(screen.getByText("Required")).toBeInTheDocument();
+    expect(screen.getByText("Not required")).toBeInTheDocument();
+    rowAction("Ricardo Diaz", "Edit");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByLabelText("Approval required")).toBeChecked();
+    fireEvent.click(dialog.getByLabelText("Approval required"));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    expect(state.save.mock.calls[0][0].body).toMatchObject({ approvalRequired: false, holderEmails: ["r@wso2.com"] });
+  });
+
+  it("cannot turn approval on without an owner, and cannot remove the last owner while it is on", () => {
+    state.lines = [{ ...eu, approvalRequired: false, holderEmails: [] }];
+    draw();
+    fireEvent.click(screen.getByRole("button", { name: "Add Budget Line" }));
+    // No owner: the switch is off and disabled, with its reason.
+    expect(within(screen.getByRole("dialog")).getByLabelText("Approval required")).toBeDisabled();
+    expect(screen.getByText("Add an owner to turn approval on.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  });
+
+  it("blocks removing the last owner while approval is on", () => {
+    draw();
+    rowAction("Ricardo Diaz", "Edit");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByTestId("CancelIcon"));
+    expect(screen.getByText("Add another owner or turn off approval first.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    expect(state.save.mock.calls[0][0].body.holderEmails).toEqual(["r@wso2.com"]);
   });
 
   it("edits a line and keeps its code and status", () => {

@@ -48,7 +48,7 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
       label: "Sub Function",
       render: (r) =>
         r.kind === "line" ? (
-          <Two main={r.line.name} sub={r.line.status === "Retired" ? "Retired" : undefined} />
+          <Two main={r.line.name} sub={[r.line.status === "Retired" ? "Retired" : "", r.line.approvalRequired ? "Approval required" : ""].filter(Boolean).join(", ") || undefined} />
         ) : r.kind === "unassigned" && summary ? (
           <Two
             main="No budget line"
@@ -56,7 +56,7 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
           />
         ) : null,
     },
-    { key: "holder", label: "Budget Holders", render: (r) => (r.kind === "line" ? <BudgetHolders emails={r.line.holderEmails} /> : null) },
+    { key: "holder", label: "Budget Owners", render: (r) => (r.kind === "line" ? <BudgetHolders emails={r.line.holderEmails} /> : null) },
     { key: "budget", label: "Budget (USD)", labelAdornment: <InfoTip figure="budget" />, align: "right", render: figure((f) => f.budgetUsd) },
     {
       key: "spent",

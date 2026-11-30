@@ -36,7 +36,7 @@ export function engagementCanSee(itemId: string, access: EngagementAccess): bool
     case ENGAGEMENT_ITEM.dashboard:
       return access.dashboard;
     case ENGAGEMENT_ITEM.approvals:
-      return access.approvals;
+      return access.approvals || access.budgetApprovals;
     case ENGAGEMENT_ITEM.engagements:
       return access.engagements;
     case ENGAGEMENT_ITEM.allocations:

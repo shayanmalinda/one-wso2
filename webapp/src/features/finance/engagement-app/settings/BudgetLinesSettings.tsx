@@ -15,7 +15,7 @@
 // under the License.
 
 import { useState, type JSX } from "react";
-import { Autocomplete, Box, Button, MenuItem, Stack, TextField } from "@wso2/oxygen-ui";
+import { Autocomplete, Box, Button, FormControlLabel, FormHelperText, MenuItem, Stack, Switch, TextField } from "@wso2/oxygen-ui";
 import { PlusIcon } from "@wso2/oxygen-ui-icons-react";
 import { useNotifications } from "@context/notifications/NotificationsContext";
 import { useBudgetLines, useBudgetSummary, useRetireBudgetLine, useSaveBudgetLine, type BudgetLine } from "../api/budgetApi";
@@ -36,12 +36,13 @@ import { useListView } from "../model/useListView";
 const columnsOf = (holderNames: (l: BudgetLine) => string): Column<BudgetLine>[] => [
   { key: "function", label: "Function", sortKey: "function", sortValue: (l) => l.functionName, render: (l) => l.functionName },
   { key: "line", label: "Sub Function", sortKey: "line", sortValue: (l) => l.subFunction, render: (l) => l.subFunction },
-  { key: "holder", label: "Budget Holders", sortKey: "holder", sortValue: holderNames, render: (l) => <BudgetHolders emails={l.holderEmails} /> },
+  { key: "holder", label: "Budget Owners", sortKey: "holder", sortValue: holderNames, render: (l) => <BudgetHolders emails={l.holderEmails} /> },
+  { key: "approval", label: "Approval", sortKey: "approval", sortValue: (l) => (l.approvalRequired ? "Required" : "Not required"), render: (l) => (l.approvalRequired ? "Required" : "Not required") },
   { key: "budget", label: "Budget (USD)", align: "right", sortKey: "budget", sortValue: (l) => l.amountUsd, render: (l) => n2(l.amountUsd) },
   { key: "status", label: "Status", sortKey: "status", sortValue: (l) => l.status, render: (l) => l.status },
 ];
 
-/** Preferences → Budget Lines: the lines of the year with their holders and amounts. Retiring a line keeps it on the trips already on it. */
+/** Preferences → Budget Lines: the lines of the year with their owners, approval and amounts. Retiring a line keeps it on the trips already on it. */
 export default function BudgetLinesSettings(): JSX.Element {
   const [year, setYear] = useState<number>();
   const lines = useBudgetLines(year, true);
@@ -139,6 +140,7 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
     subFunction: line?.subFunction ?? "",
     amount: line ? String(line.amountUsd) : "",
   });
+  const [approval, setApproval] = useState(line?.approvalRequired ?? false);
   const faceOf = usePeopleFaces();
   const [holders, setHolders] = useState<string[]>([...(line?.holderEmails ?? [])]);
   // Names of the people picked here, for their chips until the directory has them.
@@ -150,6 +152,12 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
     setHolders((h) => (h.length >= 10 || h.includes(email) ? h : [...h, email]));
   };
   const [error, setError] = useState<unknown>();
+  // A line never requires approval without an owner: the last owner cannot be removed while it is on.
+  const removeHolder = (e: string) => {
+    if (approval && holders.length === 1) return setError("Add another owner or turn off approval first.");
+    setError(undefined);
+    setHolders((h) => h.filter((x) => x !== e));
+  };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const year = line?.year ?? lines[0]?.year ?? shown ?? summary.data?.year;
   return (
@@ -162,6 +170,7 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
       onConfirm={() => {
         const amount = Number(f.amount);
         if (!f.functionName.trim() || !f.subFunction.trim() || f.amount.trim() === "" || !Number.isFinite(amount) || amount < 0) return setError("Function, Sub Function and a Budget of 0 or more are required.");
+        if (approval && holders.length === 0) return setError("Add an owner before turning approval on.");
         if (year === undefined) return setError("The budget year is still loading. Try again in a moment.");
         setError(undefined);
         const body = {
@@ -170,6 +179,7 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
           functionName: f.functionName.trim(),
           subFunction: f.subFunction.trim(),
           holderEmails: holders,
+          approvalRequired: approval && holders.length > 0,
           amountUsd: amount,
           sortOrder: line?.sortOrder ?? Math.max(0, ...lines.map((l) => l.sortOrder)) + 10,
           status: line?.status,
@@ -198,12 +208,20 @@ function BudgetLineDialog({ line, year: shown, lines, onClose }: { line?: Budget
         <TextField size="small" required label="Sub Function" value={f.subFunction} onChange={set("subFunction")} slotProps={{ htmlInput: { maxLength: 150 } }} />
         <TextField size="small" required type="number" label="Budget (USD)" value={f.amount} onChange={set("amount")} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
         <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
-          <PersonPicker label="Budget Holders" value={null} onChange={addHolder} clearOnPick />
+          <PersonPicker label="Budget Owners" value={null} onChange={addHolder} clearOnPick />
           <Stack direction="row" spacing={0.75} sx={{ mt: 1, flexWrap: "wrap", rowGap: 0.75 }}>
             {holders.map((e) => (
-              <PersonChip key={e} email={e} name={names[e]} face={faceOf(e)} onDelete={() => setHolders((h) => h.filter((x) => x !== e))} />
+              <PersonChip key={e} email={e} name={names[e]} face={faceOf(e)} onDelete={() => removeHolder(e)} />
             ))}
           </Stack>
+          <FormControlLabel
+            sx={{ mt: 1 }}
+            control={<Switch checked={approval} disabled={holders.length === 0} onChange={(e) => setApproval(e.target.checked)} />}
+            label="Approval required"
+          />
+          <FormHelperText>
+            {holders.length === 0 ? "Add an owner to turn approval on." : "Trips on this line wait until any one owner approves. The Travel Team is told once it is approved."}
+          </FormHelperText>
         </Box>
       </Box>
     </EaDialog>

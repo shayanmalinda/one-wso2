@@ -29,7 +29,7 @@ const summary: BudgetSummary = {
   years: [],
   ratesPending: false,
   expenseAvailable: true,
-  lines: [{ ...fig, lineId: 7, functionName: "Sales", name: "EU", holderEmails: ["r@wso2.com"], status: "Active", trips: 3, openTripsWithoutCost: 1 }],
+  lines: [{ ...fig, lineId: 7, functionName: "Sales", name: "EU", holderEmails: ["r@wso2.com"], approvalRequired: true, status: "Active", trips: 3, openTripsWithoutCost: 1 }],
   totals: { ...fig, budgetUsd: 3200000, leftUsd: 5 },
   unassigned: { spentUsd: 4120.55, tripsWithoutLine: 1, noTripSpendUsd: 0 },
   needsLineCount: 1,

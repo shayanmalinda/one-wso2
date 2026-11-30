@@ -21,6 +21,7 @@ export const ENGAGEMENT_APP_PATH = "/finance/engagement-app";
 export type EngagementSegment = "customer" | "internal" | "marketing";
 export type EngagementTab = "allocations" | "details";
 export type ApprovalSegment = "internal" | "marketing";
+export type ApprovalsTab = ApprovalSegment | "travel-budgets";
 export type AllocationsSegment = "engagement" | "team";
 export type TravelSegment = "new" | "in-progress" | "completed" | "all";
 export type TravelTab = "info" | "per-diems" | "invoices" | "payments" | "card-expenses" | "expense-claims";
@@ -50,7 +51,8 @@ const A = ENGAGEMENT_APP_PATH;
 export const engagementPaths = {
   home: A,
   dashboard: `${A}/dashboard`,
-  approvals: (segment?: ApprovalSegment): string => (segment ? `${A}/approvals/${segment}` : `${A}/approvals`),
+  approvals: (segment?: ApprovalsTab, query?: Record<string, string | undefined>): string =>
+    withQuery(segment ? `${A}/approvals/${segment}` : `${A}/approvals`, query),
   engagements: (segment?: EngagementSegment, query?: Record<string, string | undefined>): string =>
     withQuery(segment ? `${A}/engagements/${segment}` : `${A}/engagements`, query),
   newEngagement: (kind: "customer" | "internal", type?: 1 | 5): string =>

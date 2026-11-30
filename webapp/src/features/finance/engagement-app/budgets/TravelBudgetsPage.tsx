@@ -19,6 +19,7 @@ import { Navigate, useSearchParams } from "react-router";
 import { MenuItem, TextField } from "@wso2/oxygen-ui";
 import RoutedTabs from "@components/routed-tabs/RoutedTabs";
 import { useBudgetSummary } from "../api/budgetApi";
+import { useEngagementAccess } from "../api/useEngagementUserInfo";
 import EaPage from "../components/EaPage";
 import { Failed, ListCard } from "../components/ListCard";
 import { countBadge } from "../components/tabBadge";
@@ -34,10 +35,13 @@ export function TravelBudgetsIndex(): JSX.Element {
 /** Travel Budgets: what each budget line of the year has, spent and left, and the travel requests that still need a line. */
 export default function TravelBudgetsPage({ tab }: { tab: BudgetsTab }): JSX.Element {
   const [params, setParams] = useSearchParams();
+  // An owner without the Travel Team or Finance privileges reads their own lines only.
+  const { budgetFull } = useEngagementAccess();
   const requested = Number(params.get("year")) || undefined;
   const summary = useBudgetSummary(requested);
   const year = requested ?? summary.data?.year;
   const years = summary.data?.years ?? [];
+  if (tab === "needs-a-line" && !budgetFull) return <Navigate to={engagementPaths.budgets("overview")} replace />;
   return (
     <EaPage
       title="Travel Budgets"
@@ -78,7 +82,7 @@ export default function TravelBudgetsPage({ tab }: { tab: BudgetsTab }): JSX.Ele
           keepSearchParams={["year"]}
           tabs={[
             { segment: "overview", label: "Budget Lines" },
-            { segment: "needs-a-line", label: "Needs a Budget Line", ...countBadge(summary.data?.needsLineCount, (n) => `${n} waiting`, summary.isPending) },
+            ...(budgetFull ? [{ segment: "needs-a-line", label: "Needs a Budget Line", ...countBadge(summary.data?.needsLineCount, (n) => `${n} waiting`, summary.isPending) }] : []),
           ]}
         />
         {summary.isError && (tab === "overview" || year === undefined) ? (
