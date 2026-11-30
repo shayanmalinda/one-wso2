@@ -61,7 +61,7 @@ export interface EngagementFormState {
   domain: string;
   scope: string;
   comment: string;
-  /** The travel budget line code of an internal engagement or event; empty for none. */
+  /** The travel budget line code chosen on the engagement; empty for none. */
   budgetLineCode: string;
 }
 
@@ -255,7 +255,7 @@ export function inputOf(f: EngagementFormState, allocationTypeId: number | undef
     engagementScope: f.scope || undefined,
     comments: f.comment || undefined,
     tentativeDates: cust ? f.tentative : undefined,
-    budgetLineCode: !cust && f.budgetLineCode ? f.budgetLineCode : undefined,
+    budgetLineCode: f.budgetLineCode || undefined,
   };
 }
 
@@ -288,6 +288,6 @@ export function changesOf(orig: EngagementFormState, now: EngagementFormState, a
     for (const k of keys) out[k] = full[k];
   }
   // Clearing the line sends "" (an absent value means no change).
-  if (orig.budgetLineCode !== now.budgetLineCode && !isCustomerForm(now.typeId)) out.budgetLineCode = now.budgetLineCode;
+  if (orig.budgetLineCode !== now.budgetLineCode) out.budgetLineCode = now.budgetLineCode;
   return out as Partial<EngagementInput>;
 }

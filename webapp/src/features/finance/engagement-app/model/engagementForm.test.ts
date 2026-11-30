@@ -26,8 +26,11 @@ describe("the travel budget line on an engagement form", () => {
     expect(inputOf(internal, 3).budgetLineCode).toBeUndefined();
   });
 
-  it("never sends it for a customer engagement", () => {
-    expect(inputOf({ ...newForm(3), budgetLineCode: "GA_BOARD" }, 3).budgetLineCode).toBeUndefined();
+  it("sends it for a customer engagement too, and nothing when none is chosen", () => {
+    expect(inputOf({ ...newForm(3), budgetLineCode: "SALES_EU" }, 3).budgetLineCode).toBe("SALES_EU");
+    expect(inputOf(newForm(3), 3).budgetLineCode).toBeUndefined();
+    const base = { ...newForm(6), budgetLineCode: "SALES_EU" };
+    expect(changesOf(base, { ...base, budgetLineCode: "" })).toEqual({ budgetLineCode: "" });
   });
 
   it("sends a change on edit, and an empty string to clear the line", () => {

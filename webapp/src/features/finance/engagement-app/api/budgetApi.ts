@@ -120,6 +120,12 @@ interface WRule {
   lineCode?: string | null;
 }
 
+interface WRegionRule {
+  region: string;
+  subRegion?: string | null;
+  lineCode?: string | null;
+}
+
 // ---------------------------------------------------------------- views
 
 export interface BudgetLine {
@@ -304,6 +310,21 @@ export const useBudgetLines = (year?: number, includeRetired = false, enabled = 
 
 export const useAllocationTypeRules = (enabled = true) =>
   useEngagementGet(["budgets", "rules"], urls.budgetRules, (w: { rules: WRule[] }) => w.rules.map(rule), { enabled: on(enabled), staleTime: 5 * MINUTE });
+
+/** The funding region to Sales line rules, for the customer engagement form's suggestion. */
+export interface RegionRule {
+  readonly region: string;
+  readonly subRegion?: string;
+  readonly lineCode?: string;
+}
+
+export const useRegionRules = (enabled = true) =>
+  useEngagementGet(
+    ["budgets", "region-rules"],
+    urls.budgetRegionRules,
+    (w: { rules: WRegionRule[] }): RegionRule[] => w.rules.map((r) => ({ region: r.region, subRegion: opt(r.subRegion), lineCode: opt(r.lineCode) })),
+    { enabled: on(enabled), staleTime: 5 * MINUTE },
+  );
 
 export const useNeedsBudgetLine = (params: EngagementQueryParams, enabled = true) =>
   useEngagementGet(

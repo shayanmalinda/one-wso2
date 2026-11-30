@@ -446,9 +446,17 @@ function EngagementForm({
                 onChange={(v) => set("country", v)}
               />
               <Full>{area("address", "Location Address", 3, { required: true, max: 300 })}</Full>
-              {!cust && isPreviewEnabled("travelBudgets") ? (
+              {isPreviewEnabled("travelBudgets") ? (
                 <Full>
-                  <BudgetLineField key={f.allocationType} value={f.budgetLineCode} savedCode={base.budgetLineCode} allocationTypeId={allocTypeDef?.id} onChange={(code) => set("budgetLineCode", code)} />
+                  <BudgetLineField
+                    key={f.allocationType}
+                    value={f.budgetLineCode}
+                    savedCode={base.budgetLineCode}
+                    allocationTypeId={allocTypeDef?.id}
+                    region={cust ? (ref.data?.regions.find((r) => r.subRegions.includes(f.subRegion))?.name ?? "") : undefined}
+                    subRegion={cust ? f.subRegion : undefined}
+                    onChange={(code) => set("budgetLineCode", code)}
+                  />
                 </Full>
               ) : null}
               {!mkt ? (

@@ -2483,6 +2483,7 @@ export const engagementServiceUrls = {
   budgetLines: (year?: number, includeRetired?: boolean): string => ea("/budgets/lines", { year, includeRetired: includeRetired || undefined }),
   budgetLine: (id: number): string => ea(`/budgets/lines/${id}`),
   budgetRules: ea("/budgets/allocation-type-rules"),
+  budgetRegionRules: ea("/budgets/region-rules"),
   budgetRule: (allocationTypeId: string): string => ea(`/budgets/allocation-type-rules/${encodeSegment(allocationTypeId)}`),
   budgetNeedsLine: (params: EngagementQueryParams): string => ea("/budgets/needs-line", params),
   tripBudgetLine: (job: string): string => ea(`/travel-requests/${encodeSegment(job)}/budget-line`),

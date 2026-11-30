@@ -15,8 +15,8 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const q = vi.hoisted(() => ({ rules: {} as Record<string, unknown>, lines: {} as Record<string, unknown>, summary: {} as Record<string, unknown> }));
-vi.mock("../api/budgetApi", () => ({ useAllocationTypeRules: () => q.rules, useBudgetLines: () => q.lines, useBudgetSummary: () => q.summary }));
+const q = vi.hoisted(() => ({ rules: {} as Record<string, unknown>, lines: {} as Record<string, unknown>, summary: {} as Record<string, unknown>, regions: {} as Record<string, unknown> }));
+vi.mock("../api/budgetApi", () => ({ useAllocationTypeRules: () => q.rules, useBudgetLines: () => q.lines, useBudgetSummary: () => q.summary, useRegionRules: () => q.regions }));
 
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -30,11 +30,11 @@ const lines = [
 const summary = { lines: [{ lineId: 1, budgetUsd: 75000, spentUsd: 20000, committedUsd: 10000, leftUsd: 45000, usedPercent: 40 }] };
 
 /** The field next to the value a save would send, as the form keeps it. */
-function Harness({ saved = "", type = "7" }: { saved?: string; type?: string }) {
+function Harness({ saved = "", type = "7", region, sub }: { saved?: string; type?: string; region?: string; sub?: string }) {
   const [code, setCode] = useState(saved);
   return (
     <>
-      <BudgetLineField value={code} savedCode={saved} allocationTypeId={type} onChange={setCode} />
+      <BudgetLineField value={code} savedCode={saved} allocationTypeId={type} region={region} subRegion={sub} onChange={setCode} />
       <output data-testid="sent">{code}</output>
     </>
   );
@@ -50,6 +50,7 @@ beforeEach(() => {
   q.rules = ok([{ allocationTypeId: "7", ruleKind: "LINE", lineCode: "SALES_EU" }, { allocationTypeId: "8", ruleKind: "REGION" }, { allocationTypeId: "9", ruleKind: "TEAM" }]);
   q.lines = ok(lines);
   q.summary = ok(summary);
+  q.regions = ok([{ region: "EU", lineCode: "SALES_EU" }, { region: "APAC", subRegion: "India", lineCode: "SALES_APAC" }]);
 });
 
 describe("BudgetLineField", () => {
@@ -109,5 +110,45 @@ describe("BudgetLineField", () => {
     expect(screen.getByText("Budget lines could not be loaded")).toBeInTheDocument();
     expect(screen.queryByRole("meter")).not.toBeInTheDocument();
     expect(screen.getByTestId("sent")).toHaveTextContent("SALES_APAC");
+  });
+
+  describe("on a customer engagement", () => {
+    it("suggests the line of a LINE rule and does not send it", () => {
+      render(<Harness region="EU" sub="Germany" />);
+      expect(field()).toHaveValue("Sales: EU");
+      expect(screen.getByText("From the allocation type")).toBeInTheDocument();
+      expect(screen.getByTestId("sent")).toBeEmpty();
+    });
+
+    it("suggests the Sales line of the customer's region for a REGION rule, and does not send it", () => {
+      render(<Harness type="8" region="EU" sub="Germany" />);
+      expect(field()).toHaveValue("Sales: EU");
+      expect(screen.getByText("From the customer's region")).toBeInTheDocument();
+      expect(screen.getByRole("meter")).toBeInTheDocument();
+      expect(screen.getByTestId("sent")).toBeEmpty();
+    });
+
+    it("sends a different choice than the region's line", () => {
+      render(<Harness type="8" region="EU" sub="Germany" />);
+      pick("Sales: APAC");
+      expect(screen.getByTestId("sent")).toHaveTextContent("SALES_APAC");
+    });
+
+    it("suggests nothing for a region with no rule, or for a TEAM rule", () => {
+      const { unmount } = render(<Harness type="8" region="Americas" sub="Brazil" />);
+      expect(field()).toHaveValue("");
+      expect(screen.getByText("Each trip uses the Sales line of the customer's region unless you choose one")).toBeInTheDocument();
+      unmount();
+      render(<Harness type="9" region="EU" sub="Germany" />);
+      expect(field()).toHaveValue("");
+    });
+
+    it("shows the stored line on edit and lets the user clear it", () => {
+      render(<Harness type="8" saved="SALES_APAC" region="EU" sub="Germany" />);
+      expect(field()).toHaveValue("Sales: APAC");
+      expect(screen.getByText("Set on this engagement")).toBeInTheDocument();
+      fireEvent.click(screen.getByTitle("Clear"));
+      expect(screen.getByTestId("sent")).toBeEmpty();
+    });
   });
 });
