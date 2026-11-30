@@ -14,9 +14,10 @@
 // specific language governing permissions and limitations
 // under the License.
 
-import { useState, type JSX } from "react";
+import { useMemo, useState, type JSX } from "react";
 import { useNotifications } from "@context/notifications/NotificationsContext";
-import { useSetTripBudgetLine } from "../api/budgetApi";
+import { useBudgetLines, useSetTripBudgetLine } from "../api/budgetApi";
+import { useEngagementAccess } from "../api/useEngagementUserInfo";
 import EaDialog from "../components/EaDialog";
 import BudgetPreviewCard from "./BudgetPreviewCard";
 
@@ -43,6 +44,11 @@ export default function ChooseAnotherLineDialog({
   const notify = useNotifications();
   const [line, setLine] = useState<number | null>(null);
   const [error, setError] = useState<unknown>();
+  // The Travel Team may pick any line. An allocator only a line that needs approval, so the owners still decide.
+  const { budgetFull } = useEngagementAccess();
+  const lines = useBudgetLines(undefined, false, !budgetFull);
+  const allowed = useMemo(() => new Set((lines.data ?? []).filter((l) => l.status === "Active" && l.approvalRequired && l.holderEmails.length > 0).map((l) => l.id)), [lines.data]);
+  const filter = useMemo(() => (budgetFull ? undefined : (id: number) => allowed.has(id)), [budgetFull, allowed]);
   return (
     <EaDialog
       title="Choose Another Budget Line"
@@ -67,7 +73,7 @@ export default function ChooseAnotherLineDialog({
         );
       }}
     >
-      <BudgetPreviewCard engagementId={engagementId} travellerEmail={travellerEmail} startDate={startDate} endDate={endDate} value={line} onChange={setLine} />
+      <BudgetPreviewCard engagementId={engagementId} travellerEmail={travellerEmail} startDate={startDate} endDate={endDate} value={line} onChange={setLine} lineFilter={filter} note={budgetFull ? undefined : "Lines that need no approval can be chosen by the Travel Team."} />
     </EaDialog>
   );
 }

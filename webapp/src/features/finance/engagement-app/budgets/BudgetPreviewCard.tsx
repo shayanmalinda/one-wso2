@@ -14,7 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-import { useEffect, useRef, type JSX } from "react";
+import { useEffect, useMemo, useRef, type JSX } from "react";
 import { Alert, Box, Skeleton, Typography } from "@wso2/oxygen-ui";
 import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import { useBudgetPreview, type BudgetPreview } from "../api/budgetApi";
@@ -40,6 +40,8 @@ export default function BudgetPreviewCard({
   onChange,
   action = "add",
   readOnly = false,
+  lineFilter,
+  note,
 }: {
   readonly engagementId: string;
   readonly travellerEmail: string;
@@ -51,6 +53,10 @@ export default function BudgetPreviewCard({
   readonly action?: "add" | "confirm";
   /** A tentative allocation: shows the suggested line and its figures, nothing to pick yet. */
   readonly readOnly?: boolean;
+  /** Offers only the lines it accepts (an allocator after a rejection). */
+  readonly lineFilter?: (lineId: number) => boolean;
+  /** Shown under the picker. */
+  readonly note?: string;
 }): JSX.Element {
   const still = action === "confirm" ? "You can still confirm it." : "You can still add the allocation.";
   const dates = useDebouncedValue(`${startDate}|${endDate}`, 300);
@@ -58,7 +64,8 @@ export default function BudgetPreviewCard({
   const ok = (a: string, b: string) => DATE.test(a) && DATE.test(b) && b >= a;
   const preview = useBudgetPreview({ engagementId, travellerEmail, startDate: start, endDate: end }, ok(start, end));
   const picked = useRef(false);
-  const data = preview.data;
+  const raw = preview.data;
+  const data = useMemo(() => (raw && lineFilter ? { ...raw, alternatives: raw.alternatives.filter((a) => lineFilter(a.lineId)), suggested: raw.suggested && lineFilter(raw.suggested.lineId) ? raw.suggested : undefined, line: raw.line && lineFilter(raw.line.lineId) ? raw.line : undefined } : raw), [raw, lineFilter]);
   // A new answer preselects its suggestion until the person picks a line themselves.
   useEffect(() => {
     if (readOnly) return;
@@ -98,6 +105,7 @@ export default function BudgetPreviewCard({
           asOf={preview.dataUpdatedAt}
           still={still}
           readOnly={readOnly}
+          note={note}
           onPick={(id) => {
             picked.current = true;
             onChange(id);
@@ -108,7 +116,7 @@ export default function BudgetPreviewCard({
   );
 }
 
-function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; value: number | null; asOf?: number; still: string; readOnly: boolean; onPick: (id: number | null) => void }): JSX.Element {
+function Body({ p, value, asOf, still, readOnly, note, onPick }: { p: BudgetPreview; value: number | null; asOf?: number; still: string; readOnly: boolean; note?: string; onPick: (id: number | null) => void }): JSX.Element {
   const alt = p.alternatives.find((a) => a.lineId === value);
   const typical = p.typicalCost;
   const country = p.country || "this country";
@@ -139,7 +147,7 @@ function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; v
           value={value}
           lines={p.alternatives.map((a) => ({ id: a.lineId, name: a.name, leftUsd: a.leftUsd }))}
           onChange={onPick}
-          helperText={value !== null && value === p.suggested?.lineId ? sourceText(p.source) : undefined}
+          helperText={note ?? (value !== null && value === p.suggested?.lineId ? sourceText(p.source) : undefined)}
         />
       )}
       {!p.suggested && !readOnly ? (

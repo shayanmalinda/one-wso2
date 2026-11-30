@@ -38,6 +38,7 @@ import { PersonTwo } from "../components/PersonChip";
 import { ExpenseStatusChip, TravelStatusChip, Two, Mono } from "../components/StatusChips";
 import { engagementPaths, myEngagementPaths, type TravelTab } from "../engagementPaths";
 import ApprovalChip from "../budgets/ApprovalChip";
+import { assignHold } from "../budgets/assignHold";
 import SetBudgetLineDialog from "../budgets/SetBudgetLineDialog";
 import { TRAVEL } from "../model/engagementAccess";
 import { useSortedRows } from "../model/useSortedRows";
@@ -170,12 +171,17 @@ function TravelRequestView({ t, cost, tab, area, back }: { t: TravelRequest; cos
   if (!tabs.some((x) => x.segment === tab)) return <Navigate to={pathOf(t.jobNumber)} replace />;
   const basePath = pathOf(t.jobNumber, "info").replace(/\/info$/, "");
 
+  const hold = isPreviewEnabled("travelBudgets") ? assignHold(t.budget?.approval) : undefined;
   const actions =
     area === "finance" ? (
       t.status === "New" && canAssign ? (
-        <Button variant="contained" onClick={() => setDialog("assign")}>
-          Assign Travel Agent
-        </Button>
+        <Tooltip title={hold ?? ""}>
+          <span>
+            <Button variant="contained" disabled={Boolean(hold)} onClick={() => setDialog("assign")}>
+              Assign Travel Agent
+            </Button>
+          </span>
+        </Tooltip>
       ) : canEdit && t.status !== "New" ? (
         <Button variant="contained" onClick={() => setDialog("update")}>
           Update Travel Details
@@ -279,6 +285,7 @@ function SectionLoading({ tab }: { tab: TravelTab }): JSX.Element {
 
 function InfoTab({ t }: { t: TravelRequest }): JSX.Element {
   const [choosing, setChoosing] = useState(false);
+  const { budgetFull } = useEngagementAccess();
   const budget = isPreviewEnabled("travelBudgets") ? t.budget : undefined;
   return (
     <Box sx={{ pt: 1 }}>
@@ -346,7 +353,7 @@ function InfoTab({ t }: { t: TravelRequest }): JSX.Element {
             : null,
         ]}
       />
-      {choosing && budget ? <SetBudgetLineDialog jobNumber={t.jobNumber} year={budget.year} initial={budget.line?.lineId ?? budget.suggested?.lineId} onClose={() => setChoosing(false)} /> : null}
+      {choosing && budget ? <SetBudgetLineDialog jobNumber={t.jobNumber} year={budget.year} initial={budget.line?.lineId ?? budget.suggested?.lineId} approvalOnly={!budgetFull && budget.approval?.status === "Rejected"} excludeLineId={budget.approval?.status === "Rejected" ? budget.line?.lineId : undefined} onClose={() => setChoosing(false)} /> : null}
     </Box>
   );
 }

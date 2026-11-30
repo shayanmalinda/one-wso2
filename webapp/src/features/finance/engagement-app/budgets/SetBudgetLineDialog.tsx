@@ -25,12 +25,18 @@ export default function SetBudgetLineDialog({
   jobNumber,
   year,
   initial,
+  approvalOnly = false,
+  excludeLineId,
   onClose,
 }: {
   readonly jobNumber: string;
   readonly year?: number;
   /** The line it has now, or the one suggested. */
   readonly initial?: number;
+  /** An allocator choosing after a rejection: only lines that need approval (the Travel Team may pick any). */
+  readonly approvalOnly?: boolean;
+  /** The rejected line, not offered again. */
+  readonly excludeLineId?: number;
   readonly onClose: () => void;
 }): JSX.Element {
   const lines = useBudgetLines(year);
@@ -67,7 +73,10 @@ export default function SetBudgetLineDialog({
         required
         value={line}
         disabled={lines.isPending}
-        lines={(lines.data ?? []).filter((l) => l.status === "Active").map((l) => ({ id: l.id, name: l.name, leftUsd: summary.data?.lines.find((s) => s.lineId === l.id)?.leftUsd }))}
+        helperText={approvalOnly ? "Lines that need no approval can be chosen by the Travel Team." : undefined}
+        lines={(lines.data ?? [])
+          .filter((l) => l.status === "Active" && l.id !== excludeLineId && (!approvalOnly || (l.approvalRequired && l.holderEmails.length > 0)))
+          .map((l) => ({ id: l.id, name: l.name, leftUsd: summary.data?.lines.find((s) => s.lineId === l.id)?.leftUsd }))}
         onChange={setLine}
       />
     </EaDialog>
