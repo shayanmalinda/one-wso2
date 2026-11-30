@@ -295,9 +295,11 @@ function InfoTab({ t }: { t: TravelRequest }): JSX.Element {
     <Box sx={{ pt: 1 }}>
       {t.budgetHold ? (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          {t.budgetHold === "Rejected"
-            ? "The budget for this travel request was rejected. It cannot be updated unless another budget line is chosen and approved."
-            : "This travel request is waiting for budget approval. It cannot be updated until an owner of the budget line approves it."}
+          {t.budgetHold === "NoLine"
+            ? "This travel request has no budget line yet. It cannot be updated until the Travel Team sets one."
+            : t.budgetHold === "Rejected"
+              ? "The budget for this travel request was rejected. It cannot be updated unless another budget line is chosen and approved."
+              : "This travel request is waiting for budget approval. It cannot be updated until an owner of the budget line approves it."}
         </Alert>
       ) : null}
       <FactsGrid
