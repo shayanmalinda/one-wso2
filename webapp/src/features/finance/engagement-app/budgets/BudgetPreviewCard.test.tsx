@@ -59,7 +59,7 @@ describe("BudgetPreviewCard", () => {
     state.q = { data: preview, isPending: false, isError: false };
     const onChange = draw(vi.fn(), 7);
     expect(onChange).toHaveBeenCalledWith(7);
-    expect(screen.getByText("Suggested from the engagement's region")).toBeInTheDocument();
+    expect(screen.getByText("From the customer's region. You can choose a different line.")).toBeInTheDocument();
     expect(screen.getByText("Based on 14 past trips")).toBeInTheDocument();
     expect(screen.getByText("This line may not cover a typical trip to Germany. You can still add the allocation.")).toBeInTheDocument();
   });
@@ -70,7 +70,7 @@ describe("BudgetPreviewCard", () => {
     draw(vi.fn(), 7);
     expect(screen.getByText("USD 250 left of 30,000")).toBeInTheDocument();
     expect(screen.getByText("Spent USD 21,350.10")).toBeInTheDocument();
-    expect(screen.getByText("Committed USD 8,400")).toBeInTheDocument();
+    expect(screen.getByText("Upcoming trips USD 8,400")).toBeInTheDocument();
     expect(screen.getByText("This trip about USD 2,800")).toBeInTheDocument();
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "100");
     expect(screen.getByText("This trip would go over by USD 2,550.10")).toBeInTheDocument();
@@ -100,7 +100,7 @@ describe("BudgetPreviewCard", () => {
     render(<BudgetPreviewCard readOnly engagementId="1" travellerEmail="a@wso2.com" startDate="2027-02-01" endDate="2027-02-05" value={null} onChange={onChange} />);
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText("Sales: EU")).toBeInTheDocument();
-    expect(screen.getByText("Suggested from the engagement's region. The line is set when the allocation is confirmed.")).toBeInTheDocument();
+    expect(screen.getByText("From the customer's region. The line is set when the allocation is confirmed.")).toBeInTheDocument();
     expect(screen.getByText("USD 1,950 left of 75,000")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });

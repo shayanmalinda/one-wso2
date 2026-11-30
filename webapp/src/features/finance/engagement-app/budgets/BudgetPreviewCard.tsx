@@ -22,6 +22,7 @@ import { utcStamp } from "../dashboard/travelCosts/costFormat";
 import { DelayedSkeleton } from "../components/EaSkeletons";
 import BudgetLinePicker from "./BudgetLinePicker";
 import BudgetMeter, { BudgetLegend } from "./BudgetMeter";
+import { HowLineIsChosen } from "./BudgetHelp";
 import { sourceText, usd } from "./budgetFormat";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -128,7 +129,7 @@ function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; v
         <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: 2 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{name}</Typography>
           <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>{headline ?? ""}</Typography>
-          {readOnly && p.suggested ? <Typography variant="caption" color="text.secondary" sx={{ flexBasis: "100%" }}>{`${sourceText(p.source)}. The line is set when the allocation is confirmed.`}</Typography> : null}
+          {readOnly && p.suggested ? <Typography variant="caption" color="text.secondary" sx={{ flexBasis: "100%" }}>{`${sourceText(p.source, true)}. The line is set when the allocation is confirmed.`}</Typography> : null}
         </Box>
       ) : null}
       {readOnly ? (
@@ -147,6 +148,7 @@ function Body({ p, value, asOf, still, readOnly, onPick }: { p: BudgetPreview; v
       {fig ? <BudgetMeter label={name ?? "Travel budget"} budget={fig.budgetUsd} spent={fig.spentUsd} committed={fig.committedUsd} trip={tripUsd} /> : null}
       {fig || tripUsd !== undefined || basis ? <BudgetLegend spent={fig?.spentUsd} committed={fig?.committedUsd} trip={tripUsd} caption={basis} /> : null}
       {asOf ? <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>As of {utcStamp(new Date(asOf).toISOString())}</Typography> : null}
+      <Box><HowLineIsChosen /></Box>
       {short ? (
         <Alert severity="warning">{`This line may not cover a typical trip to ${country}. ${still}`}</Alert>
       ) : null}

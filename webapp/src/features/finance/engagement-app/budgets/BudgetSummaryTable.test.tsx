@@ -91,8 +91,7 @@ describe("BudgetSummaryTable", () => {
 
   it("keeps the headers and the captions while loading, and says when amounts are still converting", () => {
     const { rerender } = render(<BudgetSummaryTable />);
-    expect(screen.getByText("Committed (USD)")).toBeInTheDocument();
-    expect(screen.getByText(/Committed is an estimate/)).toBeInTheDocument();
+    expect(screen.getByText("Upcoming Trips (USD)")).toBeInTheDocument();
     rerender(<BudgetSummaryTable summary={{ ...summary, ratesPending: true }} />);
     expect(screen.getByText("Some amounts are still being converted. Refresh in a minute.")).toBeInTheDocument();
   });

@@ -28,14 +28,16 @@ export function usd(amount: number): string {
 export const percent = (n: number): string => `${n.toFixed(1)}%`;
 
 const SOURCE: Readonly<Record<SuggestionSource, string>> = {
-  ENGAGEMENT: "Suggested from the engagement",
-  ALLOCATION_TYPE: "Suggested from the allocation type",
-  REGION: "Suggested from the engagement's region",
-  TEAM: "Suggested from the traveller's team",
+  ENGAGEMENT: "Set on the engagement",
+  ALLOCATION_TYPE: "From the allocation type",
+  REGION: "From the customer's region",
+  TEAM: "From the traveller's team",
   NONE: "",
 };
 
-export const sourceText = (source: SuggestionSource): string => SOURCE[source];
+/** Where the line came from. Unless `short`, it adds that the person can pick another line. */
+export const sourceText = (source: SuggestionSource, short = false): string =>
+  short || source === "NONE" ? SOURCE[source] : `${SOURCE[source]}. You can choose a different line${source === "ENGAGEMENT" ? " for this trip" : ""}.`;
 
 /** The ways an allocation type can pick a budget line, besides one fixed line. */
 export const RULE_KINDS: readonly (readonly [Exclude<RuleKind, "LINE">, string])[] = [

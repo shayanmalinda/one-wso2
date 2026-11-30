@@ -88,7 +88,7 @@ describe("BudgetLineField", () => {
     const { unmount } = render(<Harness />);
     expect(screen.getByText("USD 45,000 left of 75,000")).toBeInTheDocument();
     expect(screen.getByRole("meter")).toBeInTheDocument();
-    expect(screen.getByText(/Committed USD 10,000/)).toBeInTheDocument();
+    expect(screen.getByText(/Upcoming trips USD 10,000/)).toBeInTheDocument();
     expect(screen.queryByText(/This trip/)).not.toBeInTheDocument();
     unmount();
     render(<Harness type="8" />);

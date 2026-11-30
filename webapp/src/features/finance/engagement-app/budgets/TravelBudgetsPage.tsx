@@ -23,6 +23,7 @@ import EaPage from "../components/EaPage";
 import { Failed, ListCard } from "../components/ListCard";
 import { countBadge } from "../components/tabBadge";
 import { engagementPaths, type BudgetsTab } from "../engagementPaths";
+import { HowLineIsChosen } from "./BudgetHelp";
 import BudgetSummaryTable from "./BudgetSummaryTable";
 import NeedsBudgetLineList from "./NeedsBudgetLineList";
 
@@ -40,7 +41,11 @@ export default function TravelBudgetsPage({ tab }: { tab: BudgetsTab }): JSX.Ele
   return (
     <EaPage
       title="Travel Budgets"
-      subtitle="Travel spend against each budget line for the year."
+      subtitle={
+        <>
+          Travel spend against each budget line for the year. <HowLineIsChosen />
+        </>
+      }
       actions={
         years.length > 1 ? (
           <TextField

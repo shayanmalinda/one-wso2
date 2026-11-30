@@ -16,6 +16,7 @@
 import type { JSX } from "react";
 import { Box, Typography } from "@wso2/oxygen-ui";
 import { usd } from "./budgetFormat";
+import { InfoTip, type FigureHelp } from "./BudgetHelp";
 
 export type MeterStatus = "neutral" | "warning" | "error";
 
@@ -24,11 +25,11 @@ export const meterStatus = (usedPercent: number): MeterStatus => (usedPercent > 
 
 const STATUS_TEXT: Readonly<Record<MeterStatus, string>> = { neutral: "text.secondary", warning: "text.primary", error: "error.main" };
 
-// Spent, committed and this trip use three categorical hues (blue, aqua, violet) checked for colour-blind separation and contrast in both modes.
-const SERIES = {
+// Spent is blue, upcoming trips green and this trip amber, three hues checked for colour-blind separation and contrast in both modes. Red is kept for the over part. The amber is deeper than the warning alert's yellow.
+export const SERIES = {
   spent: { light: "#2a78d6", dark: "#3987e5" },
-  committed: { light: "#0f8f63", dark: "#199e70" },
-  trip: { light: "#6250d6", dark: "#9085e9" },
+  committed: { light: "#0b7a5a", dark: "#1f9a74" },
+  trip: { light: "#d97706", dark: "#d97706" },
 } as const;
 type Part = keyof typeof SERIES;
 const fill = (part: Part) => (t: { palette: { mode: string } }) => ({ bgcolor: SERIES[part][t.palette.mode === "dark" ? "dark" : "light"] });
@@ -44,7 +45,7 @@ export function meterShares(budget: number, spent: number, committed: number, tr
   return { spent: s, committed: c, trip: t, over, used: (total / budget) * 100 };
 }
 
-/** One horizontal meter of a budget: spent (solid), committed (striped, an estimate) and, when given, this trip's typical cost (dashed). The rest of the track is what is left. */
+/** One horizontal meter of a budget: spent (solid), upcoming trips (an estimate) and, when given, this trip's typical cost (dashed). The rest of the track is what is left. */
 export default function BudgetMeter({
   budget,
   spent,
@@ -66,8 +67,8 @@ export default function BudgetMeter({
   const m = meterShares(budget, spent, committed, trip);
   const status = meterStatus(m.used);
   const now = Math.round(Math.min(100, m.used));
-  const text = `${usd(spent)} spent, ${usd(committed)} committed${trip > 0 ? `, about ${usd(trip)} for this trip` : ""}, of ${usd(budget)}${m.over > 0 ? `, ${usd(m.over)} over` : ""}`;
-  const bar = (pct: number, part: Part) => (pct > 0 ? <Box data-segment={part} sx={[{ width: `${pct}%`, minWidth: 3, height: "100%", flexShrink: 0, ...(part === "trip" ? { opacity: 0.8 } : {}) }, fill(part)]} /> : null);
+  const text = `${usd(spent)} spent, ${usd(committed)} upcoming trips${trip > 0 ? `, about ${usd(trip)} for this trip` : ""}, of ${usd(budget)}${m.over > 0 ? `, ${usd(m.over)} over` : ""}`;
+  const bar = (pct: number, part: Part) => (pct > 0 ? <Box data-segment={part} sx={[{ width: `${pct}%`, minWidth: 3, height: "100%", flexShrink: 0, }, fill(part)]} /> : null);
   return (
     <Box sx={{ minWidth: 0 }}>
       <Box
@@ -95,19 +96,20 @@ const SWATCH = { display: "inline-block", width: 10, height: 10, borderRadius: "
 
 /** What the segments mean: a colour dot and the words, so colour is never the only cue. */
 export function BudgetLegend({ spent, committed, trip, caption }: { readonly spent?: number; readonly committed?: number; readonly trip?: number; readonly caption?: string }): JSX.Element {
-  const items: readonly (readonly [string, Part])[] = [
-    ...(spent === undefined ? [] : [[`Spent ${usd(spent)}`, "spent"] as const]),
-    ...(committed === undefined ? [] : [[`Committed ${usd(committed)}`, "committed"] as const]),
-    ...(trip === undefined ? [] : [[`This trip about ${usd(trip)}`, "trip"] as const]),
+  const items: readonly (readonly [string, Part, FigureHelp])[] = [
+    ...(spent === undefined ? [] : [[`Spent ${usd(spent)}`, "spent", "spent"] as const]),
+    ...(committed === undefined ? [] : [[`Upcoming trips ${usd(committed)}`, "committed", "upcoming"] as const]),
+    ...(trip === undefined ? [] : [[`This trip about ${usd(trip)}`, "trip", "trip"] as const]),
   ];
   return (
     <Box>
       <Typography component="div" sx={{ fontSize: 12, color: "text.secondary", display: items.length ? undefined : "none" }}>
-        {items.map(([t, part], i) => (
+        {items.map(([t, part, help], i) => (
           <Box key={t} component="span" sx={{ whiteSpace: "nowrap" }}>
             {i > 0 ? <span aria-hidden> · </span> : null}
             <Box component="span" aria-hidden sx={[SWATCH, fill(part)]} />
             {t}
+            <InfoTip figure={help} />
           </Box>
         ))}
       </Typography>

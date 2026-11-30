@@ -16,6 +16,7 @@
 
 import type { JSX } from "react";
 import { useSearchParams } from "react-router";
+import { Typography } from "@wso2/oxygen-ui";
 import { useNeedsBudgetLine, type NeedsLineItem } from "../api/budgetApi";
 import { useEngagementAccess } from "../api/useEngagementUserInfo";
 import EaTable, { type Column, tableState } from "../components/EaTable";
@@ -24,6 +25,7 @@ import { Two } from "../components/StatusChips";
 import JobLink from "../invoices/JobLink";
 import { fmtRange } from "../model/format";
 import { useListView } from "../model/useListView";
+import { HowLineIsChosen } from "./BudgetHelp";
 import SetBudgetLineDialog from "./SetBudgetLineDialog";
 
 const COLUMNS: readonly Column<NeedsLineItem>[] = [
@@ -54,6 +56,9 @@ export default function NeedsBudgetLineList({ year }: { readonly year?: number }
     );
   return (
     <>
+      <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
+        These travel requests have no budget line yet. <HowLineIsChosen />
+      </Typography>
       {needs.isError ? (
         <Failed what="the travel requests" error={needs.error} onRetry={() => void needs.refetch()} retrying={needs.isFetching} />
       ) : (

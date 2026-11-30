@@ -24,6 +24,7 @@ import { Two } from "../components/StatusChips";
 import { n2, plural } from "../model/format";
 import BudgetMeter, { BudgetLegend, meterStatus } from "./BudgetMeter";
 import { percent, usd } from "./budgetFormat";
+import { InfoTip, type FigureHelp } from "./BudgetHelp";
 
 type Row = { readonly kind: "line"; readonly line: SummaryLine } | { readonly kind: "unassigned" } | { readonly kind: "total" };
 
@@ -31,7 +32,7 @@ const QUIET = { color: "text.secondary" } as const;
 
 const num = (n: number): ReactNode => n2(n);
 
-/** The budget, what has been spent, what is committed and what is left, per budget line, with the spend that has no line and the totals. */
+/** The budget, what has been spent, what is coming up and what is left, per budget line, with the spend that has no line and the totals. */
 export default function BudgetSummaryTable({ summary }: { readonly summary?: BudgetSummary }): JSX.Element {
   const sorted = summary ? [...summary.lines].sort((a, b) => b.usedPercent - a.usedPercent) : [];
   const rows: readonly Row[] = summary ? [...sorted.map((line): Row => ({ kind: "line", line })), { kind: "unassigned" }, { kind: "total" }] : [];
@@ -56,18 +57,20 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
         ) : null,
     },
     { key: "holder", label: "Budget Holders", render: (r) => (r.kind === "line" ? <BudgetHolders emails={r.line.holderEmails} /> : null) },
-    { key: "budget", label: "Budget (USD)", align: "right", render: figure((f) => f.budgetUsd) },
+    { key: "budget", label: "Budget (USD)", labelAdornment: <InfoTip figure="budget" />, align: "right", render: figure((f) => f.budgetUsd) },
     {
       key: "spent",
       label: "Spent (USD)",
+      labelAdornment: <InfoTip figure="spent" />,
       align: "right",
       render: (r) => <Box component="span" sx={QUIET}>{r.kind === "unassigned" && summary ? num(summary.unassigned.spentUsd) : figure((f) => f.spentUsd)(r)}</Box>,
     },
-    { key: "committed", label: "Committed (USD)", align: "right", render: (r) => <Box component="span" sx={QUIET}>{figure((f) => f.committedUsd)(r)}</Box> },
-    { key: "left", label: "Left (USD)", align: "right", render: figure((f) => f.leftUsd, left) },
+    { key: "committed", label: "Upcoming Trips (USD)", labelAdornment: <InfoTip figure="upcoming" />, align: "right", render: (r) => <Box component="span" sx={QUIET}>{figure((f) => f.committedUsd)(r)}</Box> },
+    { key: "left", label: "Left (USD)", labelAdornment: <InfoTip figure="left" />, align: "right", render: figure((f) => f.leftUsd, left) },
     {
       key: "used",
       label: "Used",
+      labelAdornment: <InfoTip figure="used" />,
       width: 160,
       render: (r) => {
         const f = r.kind === "line" ? r.line : r.kind === "total" ? summary?.totals : undefined;
@@ -113,9 +116,6 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
         loadingRows={8}
         empty={<Empty title="No Budget Lines Yet" />}
       />
-      <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 1.5, mb: 0 }}>
-        Committed is an estimate. It counts open travel requests with no cost yet at the typical cost of a trip to their country.
-      </Typography>
       <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 0.5, mb: 0 }}>
         Converted to USD at NetSuite&apos;s rate on the day each trip was allocated.
       </Typography>
@@ -123,10 +123,10 @@ export default function BudgetSummaryTable({ summary }: { readonly summary?: Bud
   );
 }
 
-function Tile({ label, value }: { readonly label: string; readonly value: string }): JSX.Element {
+function Tile({ label, value, help }: { readonly label: string; readonly value: string; readonly help?: FigureHelp }): JSX.Element {
   return (
     <Box sx={{ minWidth: 120 }}>
-      <Typography sx={{ fontSize: 12, color: "text.secondary" }}>{label}</Typography>
+      <Typography sx={{ fontSize: 12, color: "text.secondary" }}>{label}{help ? <InfoTip figure={help} /> : null}</Typography>
       <Typography sx={{ fontSize: 18, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
     </Box>
   );
@@ -139,10 +139,10 @@ function SummaryStrip({ summary }: { readonly summary: BudgetSummary }): JSX.Ele
   return (
     <Box aria-label="Travel budget summary" role="group" sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, p: 2, mb: 1.5, display: "grid", gap: 1.5 }}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "12px 32px" }}>
-        <Tile label="Total Budget" value={usd(t.budgetUsd)} />
-        <Tile label="Spent" value={usd(t.spentUsd)} />
-        <Tile label="Committed (estimate)" value={usd(t.committedUsd)} />
-        <Tile label="Left for the year" value={usd(t.leftUsd)} />
+        <Tile label="Total Budget" value={usd(t.budgetUsd)} help="budget" />
+        <Tile label="Spent" value={usd(t.spentUsd)} help="spent" />
+        <Tile label="Upcoming trips" value={usd(t.committedUsd)} help="upcoming" />
+        <Tile label="Left for the year" value={usd(t.leftUsd)} help="left" />
       </Box>
       <BudgetMeter label="All budget lines" budget={t.budgetUsd} spent={t.spentUsd} committed={t.committedUsd} />
       <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 1 }}>

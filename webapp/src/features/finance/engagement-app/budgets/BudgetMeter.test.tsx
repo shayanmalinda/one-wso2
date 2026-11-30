@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import BudgetMeter, { BudgetLegend, meterShares, meterStatus } from "./BudgetMeter";
+import BudgetMeter, { BudgetLegend, SERIES, meterShares, meterStatus } from "./BudgetMeter";
 
 describe("meterShares", () => {
   it("sizes the segments as shares of the budget", () => {
@@ -46,7 +46,7 @@ describe("BudgetMeter", () => {
     expect(m).toHaveAttribute("aria-valuemin", "0");
     expect(m).toHaveAttribute("aria-valuemax", "100");
     expect(m).toHaveAttribute("aria-valuenow", "50");
-    expect(m).toHaveAccessibleName("Sales: EU: USD 250 spent, USD 250 committed, of USD 1,000");
+    expect(m).toHaveAccessibleName("Sales: EU: USD 250 spent, USD 250 upcoming trips, of USD 1,000");
     expect(screen.queryByTestId("meter-over")).not.toBeInTheDocument();
   });
 
@@ -76,8 +76,24 @@ describe("BudgetLegend", () => {
   it("words each segment and the basis", () => {
     render(<BudgetLegend spent={44.89} committed={0} trip={1154} caption="Based on all countries" />);
     expect(screen.getByText("Spent USD 44.89")).toBeInTheDocument();
-    expect(screen.getByText("Committed USD 0")).toBeInTheDocument();
+    expect(screen.getByText("Upcoming trips USD 0")).toBeInTheDocument();
     expect(screen.getByText("This trip about USD 1,154")).toBeInTheDocument();
     expect(screen.getByText("Based on all countries")).toBeInTheDocument();
+  });
+});
+
+describe("SERIES colours", () => {
+  it("gives spent, upcoming trips and this trip their own hue in light and dark", () => {
+    expect(SERIES).toEqual({
+      spent: { light: "#2a78d6", dark: "#3987e5" },
+      committed: { light: "#0b7a5a", dark: "#1f9a74" },
+      trip: { light: "#d97706", dark: "#d97706" },
+    });
+    for (const mode of ["light", "dark"] as const) expect(new Set(Object.values(SERIES).map((s) => s[mode])).size).toBe(3);
+  });
+
+  it("explains the legend figures with (i) buttons", () => {
+    render(<BudgetLegend spent={1} committed={2} trip={3} />);
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["What is Spent?", "What is Upcoming trips?", "What is This trip?"]);
   });
 });
