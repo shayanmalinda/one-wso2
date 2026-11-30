@@ -39,6 +39,7 @@ import { ExpenseStatusChip, TravelStatusChip, Two, Mono } from "../components/St
 import { engagementPaths, myEngagementPaths, type TravelTab } from "../engagementPaths";
 import ApprovalChip from "../budgets/ApprovalChip";
 import { assignHold } from "../budgets/assignHold";
+import ChooseBudgetLineAction from "../budgets/ChooseBudgetLineAction";
 import SetBudgetLineDialog from "../budgets/SetBudgetLineDialog";
 import { TRAVEL } from "../model/engagementAccess";
 import { useSortedRows } from "../model/useSortedRows";
@@ -171,17 +172,20 @@ function TravelRequestView({ t, cost, tab, area, back }: { t: TravelRequest; cos
   if (!tabs.some((x) => x.segment === tab)) return <Navigate to={pathOf(t.jobNumber)} replace />;
   const basePath = pathOf(t.jobNumber, "info").replace(/\/info$/, "");
 
-  const hold = isPreviewEnabled("travelBudgets") ? assignHold(t.budget?.approval) : undefined;
+  const hold = isPreviewEnabled("travelBudgets") ? assignHold(t.budget) : undefined;
   const actions =
     area === "finance" ? (
       t.status === "New" && canAssign ? (
-        <Tooltip title={hold ?? ""}>
-          <span>
-            <Button variant="contained" disabled={Boolean(hold)} onClick={() => setDialog("assign")}>
-              Assign Travel Agent
-            </Button>
-          </span>
-        </Tooltip>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+          <ChooseBudgetLineAction jobNumber={t.jobNumber} budget={hold ? t.budget : undefined} />
+          <Tooltip title={hold ?? ""}>
+            <span>
+              <Button variant="contained" disabled={Boolean(hold)} onClick={() => setDialog("assign")}>
+                Assign Travel Agent
+              </Button>
+            </span>
+          </Tooltip>
+        </Stack>
       ) : canEdit && t.status !== "New" ? (
         <Button variant="contained" onClick={() => setDialog("update")}>
           Update Travel Details

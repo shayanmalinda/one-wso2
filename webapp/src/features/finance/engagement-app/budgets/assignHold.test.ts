@@ -17,13 +17,22 @@
 import { describe, expect, it } from "vitest";
 import { assignHold } from "./assignHold";
 
+const line = { lineId: 1, name: "Sales: EU" };
+
 describe("assignHold", () => {
-  it("holds a Pending or Rejected trip with the reason", () => {
-    expect(assignHold({ status: "Pending" })).toBe("Waiting for budget approval");
-    expect(assignHold({ status: "Rejected" })).toBe("Budget rejected. Choose another line first.");
+  it("holds a trip with no budget line, in a budget year", () => {
+    expect(assignHold({ line: undefined })).toBe("Set the budget line first");
+    expect(assignHold({ line: undefined, approval: { status: "Approved" } })).toBe("Set the budget line first");
   });
-  it("lets an Approved trip and one with no approval through", () => {
-    expect(assignHold({ status: "Approved" })).toBeUndefined();
+  it("holds a Pending or Rejected trip with the reason", () => {
+    expect(assignHold({ line, approval: { status: "Pending" } })).toBe("Waiting for budget approval");
+    expect(assignHold({ line, approval: { status: "Rejected" } })).toBe("Budget rejected. Choose another line first.");
+  });
+  it("lets a trip with a line that is approved or needs no approval through", () => {
+    expect(assignHold({ line, approval: { status: "Approved" } })).toBeUndefined();
+    expect(assignHold({ line })).toBeUndefined();
+  });
+  it("holds nothing for a trip outside every budget year (no budget view)", () => {
     expect(assignHold(undefined)).toBeUndefined();
   });
 });
