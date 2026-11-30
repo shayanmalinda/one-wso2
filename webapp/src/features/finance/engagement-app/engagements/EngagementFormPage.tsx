@@ -448,7 +448,7 @@ function EngagementForm({
               <Full>{area("address", "Location Address", 3, { required: true, max: 300 })}</Full>
               {!cust && isPreviewEnabled("travelBudgets") ? (
                 <Full>
-                  <BudgetLineField value={f.budgetLineCode} onChange={(code) => set("budgetLineCode", code)} />
+                  <BudgetLineField key={f.allocationType} value={f.budgetLineCode} savedCode={base.budgetLineCode} allocationTypeId={allocTypeDef?.id} onChange={(code) => set("budgetLineCode", code)} />
                 </Full>
               ) : null}
               {!mkt ? (

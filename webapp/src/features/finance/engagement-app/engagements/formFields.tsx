@@ -32,13 +32,16 @@ import {
   Tooltip,
   Typography,
   FormLabel,
+  Skeleton,
 } from "@wso2/oxygen-ui";
 import { LockIcon, PlusIcon, XIcon } from "@wso2/oxygen-ui-icons-react";
 import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import type { Campaign, ReferenceData, SalesforceAccount } from "../api/engagementTypes";
-import { useBudgetLines } from "../api/budgetApi";
+import { useAllocationTypeRules, useBudgetLines, useBudgetSummary } from "../api/budgetApi";
 import { useAccounts, useCampaigns } from "../api/useEngagementApi";
 import BudgetLinePicker from "../budgets/BudgetLinePicker";
+import BudgetMeter, { BudgetLegend } from "../budgets/BudgetMeter";
+import { usd } from "../budgets/budgetFormat";
 import { TABLE_HEAD_SX } from "../components/eaStyles";
 import SearchSelect from "../components/SearchSelect";
 import { emptyFunding, type FundingRow } from "../model/engagementForm";
@@ -247,19 +250,60 @@ export function CampaignField({
   );
 }
 
-/** Internal engagements and marketing events: the travel budget line every trip on the engagement uses. Optional. */
-export function BudgetLineField({ value, onChange }: { value: string; onChange: (code: string) => void }): JSX.Element {
+const RULE_HELP: Readonly<Record<string, string>> = {
+  REGION: "Each trip uses the Sales line of the customer's region unless you choose one",
+  TEAM: "Each trip uses the traveller's team line unless you choose one",
+  ENGAGEMENT: "Choose the line every trip on this engagement uses",
+  NONE: "Choose the line every trip on this engagement uses",
+};
+
+/**
+ * Internal engagements and marketing events: the travel budget line every trip on the engagement uses. Optional.
+ * `value` is only a deliberate choice (the stored line, or one the user picked), "" otherwise. A single-line rule is
+ * shown as a suggestion but never saved, so trips keep following the allocation type. The budget reads load in the
+ * background and never block the form.
+ */
+export function BudgetLineField({ value, savedCode, allocationTypeId, onChange }: { value: string; savedCode: string; allocationTypeId?: string; onChange: (code: string) => void }): JSX.Element {
+  const rules = useAllocationTypeRules();
   const lines = useBudgetLines();
+  const summary = useBudgetSummary();
+  // Emptying the field must not bring the suggestion back. The parent keys this component by allocation type, so a new type suggests again.
+  const [cleared, setCleared] = useState(false);
   const active = (lines.data ?? []).filter((l) => l.status === "Active");
+  const rule = allocationTypeId ? rules.data?.find((r) => r.allocationTypeId === allocationTypeId) : undefined;
+  const suggested = rule?.ruleKind === "LINE" ? (rule.lineCode ?? "") : "";
+  const shown = value || (cleared ? "" : suggested);
+  const line = active.find((l) => l.code === shown);
+  const figures = line ? summary.data?.lines.find((l) => l.lineId === line.id) : undefined;
+  const failed = rules.isError || lines.isError || summary.isError;
+  const loading = !failed && (rules.isPending || lines.isPending || summary.isPending);
+  const helper = value ? (value === savedCode ? "Set on this engagement" : undefined) : shown ? "From the allocation type" : rule ? RULE_HELP[rule.ruleKind] : undefined;
   return (
-    <BudgetLinePicker
-      label="Travel Budget Line"
-      value={active.find((l) => l.code === value)?.id ?? null}
-      disabled={lines.isPending}
-      lines={active.map((l) => ({ id: l.id, name: l.name }))}
-      onChange={(id) => onChange(active.find((l) => l.id === id)?.code ?? "")}
-      helperText="Every trip on this engagement uses this line. Leave empty to let the allocation type decide."
-    />
+    <Box sx={{ display: "grid", gap: 1 }}>
+      <BudgetLinePicker
+        label="Travel Budget Line"
+        value={line?.id ?? null}
+        disabled={lines.isPending}
+        lines={active.map((l) => ({ id: l.id, name: l.name }))}
+        onChange={(id) => {
+          const code = active.find((l) => l.id === id)?.code ?? "";
+          setCleared(code === "");
+          onChange(code === suggested ? "" : code);
+        }}
+        helperText={helper}
+      />
+      {loading ? <Skeleton variant="rounded" height={44} aria-label="Loading the budget" /> : null}
+      {failed ? <Typography sx={{ fontSize: 12.5, color: "text.secondary" }}>Budget lines could not be loaded</Typography> : null}
+      {figures ? (
+        <Box sx={{ display: "grid", gap: 0.75 }}>
+          <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>
+            {figures.leftUsd >= 0 ? `${usd(figures.leftUsd)} left of ${figures.budgetUsd.toLocaleString("en-US")}` : `${usd(-figures.leftUsd)} over ${figures.budgetUsd.toLocaleString("en-US")}`}
+          </Typography>
+          <BudgetMeter label={line!.name} budget={figures.budgetUsd} spent={figures.spentUsd} committed={figures.committedUsd} />
+          <BudgetLegend spent={figures.spentUsd} committed={figures.committedUsd} />
+        </Box>
+      ) : null}
+    </Box>
   );
 }
 
