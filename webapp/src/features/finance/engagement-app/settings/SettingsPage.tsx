@@ -272,10 +272,15 @@ function AllocationTypes(): JSX.Element {
   const [editing, setEditing] = useState<AllocationTypeDef | "new" | null>(null);
   const [deleting, setDeleting] = useState<AllocationTypeDef | null>(null);
   const typeFilter = list.filters.engagementType ?? "";
+  const budgetFilter = budgetsOn ? (list.filters.budgetLine ?? "") : "";
+  const ruleKindOf = (id: string): RuleKind => rules.data?.find((r) => r.allocationTypeId === id)?.ruleKind ?? "NONE";
   const q = list.search.toLowerCase();
   const typeName = (id: number) => engagementTypes.data?.find((t) => t.id === id)?.name ?? String(id);
   const rows = (types.data ?? []).filter(
-    (x) => (!typeFilter || String(x.engagementTypeId) === typeFilter) && (!q || [x.name, x.department, x.code].some((v) => (v ?? "").toLowerCase().includes(q))),
+    (x) =>
+      (!typeFilter || String(x.engagementTypeId) === typeFilter) &&
+      (!budgetFilter || ruleKindOf(x.id) === budgetFilter) &&
+      (!q || [x.name, x.department, x.code].some((v) => (v ?? "").toLowerCase().includes(q))),
   );
   const columns: Column<AllocationTypeDef>[] = [
     { key: "name", label: "Allocation Type", sortKey: "name", sortValue: (x) => x.name, render: (x) => x.name },
@@ -318,7 +323,12 @@ function AllocationTypes(): JSX.Element {
         search={list.search}
         placeholder="Search allocation types"
         onSearch={list.setSearch}
-        filters={[{ key: "engagementType", label: "Engagement Type", type: "select", options: (engagementTypes.data ?? []).map((t) => [String(t.id), t.name] as const) }]}
+        filters={[
+          { key: "engagementType", label: "Engagement Type", type: "select", options: (engagementTypes.data ?? []).map((t) => [String(t.id), t.name] as const) },
+          ...(budgetsOn
+            ? [{ key: "budgetLine", label: "Budget Line", type: "select" as const, options: [["NONE", "Not set"], ["LINE", "A line"], ...RULE_KINDS.filter(([k]) => k !== "NONE")] as (readonly [string, string])[] }]
+            : []),
+        ]}
         applied={list.filters}
         onApply={list.setFilters}
         onRemove={list.removeFilter}
@@ -343,7 +353,7 @@ function AllocationTypes(): JSX.Element {
             { label: "Edit", disabled: budgetsOn && (rules.isPending || budgetLines.isPending), onClick: () => setEditing(x) },
             { label: "Delete", danger: true, onClick: () => setDeleting(x) },
           ]}
-          empty={q || typeFilter ? <Empty title="No Allocation Types Match" body="Change the search or the filter to see more." /> : <Empty title="No Allocation Types Yet" body="Add an allocation type to offer it on the engagement forms." />}
+          empty={q || typeFilter || budgetFilter ? <Empty title="No Allocation Types Match" body="Change the search or the filter to see more." /> : <Empty title="No Allocation Types Yet" body="Add an allocation type to offer it on the engagement forms." />}
         />
       )}
       {editing ? (
