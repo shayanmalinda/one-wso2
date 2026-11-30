@@ -203,7 +203,8 @@ describe("travel budgets", () => {
   it("lets the Travel Team and Finance view, and only some of them choose a line", () => {
     flag(true);
     expect(flags(user([], [35]))).toEqual([false, true, false, false]);
-    expect(flags(user([], [4]))).toEqual([false, true, true, false]);
+    expect(flags(user([], [5]))).toEqual([false, true, true, false]);
+    expect(flags(user([], [4, 6]))).toEqual([false, false, false, false]);
     expect(flags(user([], [29]))).toEqual([false, true, true, false]);
   });
 

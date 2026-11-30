@@ -202,7 +202,7 @@ export function engagementAccess(info: UserInfo | undefined): EngagementAccess {
   const allocationTypes = a.has(ALLOC.ALLOCATION_TYPES);
   const budgets = isPreviewEnabled("travelBudgets");
   const budgetAdmin = budgets && bothSuperAdmin && a.has(ALLOC.ROLE_SETTINGS) && t.has(TRAVEL.ROLE_SETTINGS);
-  const travelBudgets = budgetAdmin || (budgets && anyOf(t, TRAVEL.NEW_REQUESTS, TRAVEL.EDIT_STATUS, TRAVEL.EDIT_AGENT, TRAVEL.EDIT_VISA, TRAVEL.ROLE_SETTINGS, TRAVEL.VIEW_FUNDING));
+  const travelBudgets = budgetAdmin || (budgets && anyOf(t, TRAVEL.NEW_REQUESTS, TRAVEL.EDIT_AGENT, TRAVEL.ROLE_SETTINGS, TRAVEL.VIEW_FUNDING));
 
   const base = {
     p,
@@ -236,7 +236,7 @@ export function engagementAccess(info: UserInfo | undefined): EngagementAccess {
     allocationTypes,
     budgetAdmin,
     travelBudgets,
-    setBudgetLine: budgets && anyOf(t, TRAVEL.NEW_REQUESTS, TRAVEL.EDIT_STATUS, TRAVEL.EDIT_AGENT, TRAVEL.EDIT_VISA, TRAVEL.ROLE_SETTINGS),
+    setBudgetLine: budgets && anyOf(t, TRAVEL.NEW_REQUESTS, TRAVEL.EDIT_AGENT, TRAVEL.ROLE_SETTINGS),
     budgetPreview: budgets && anyOf(a, ALLOC.ALLOCATE_PAID, ALLOC.ALLOCATE_INTERNAL, ALLOC.INTERNAL_ALLOCATION_STATUS, ALLOC.TEAM_ALLOCATIONS, ALLOC.ALLOCATE_POST_SALE, ALLOC.ALLOCATE_PRE_SALE),
     myTravelRequests: anyOf(t, TRAVEL.MY_TRAVEL_REQUESTS, TRAVEL.VIEW_OWN_REQUEST),
     myDocuments: t.has(TRAVEL.VIEW_OWN_DOCUMENT),
